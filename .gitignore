@@ -1,0 +1,9 @@
+node_modules/
+.build/
+project.private.config.json
+miniprogram/miniprogram_npm/
+*.key
+*.pem
+.env*
+*.log
+.DS_Store

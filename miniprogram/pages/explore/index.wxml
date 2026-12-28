@@ -1,0 +1,21 @@
+<landscape title="探索山河" caption="选一处景，记一程路" />
+<view class="body">
+  <view class="search">
+    <view class="glass"></view>
+    <input placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
+  </view>
+  <view class="section">景区名录<text class="muted">示例 · {{results.length}} 处</text></view>
+  <view class="panel">
+    <view class="row" wx:for="{{results}}" wx:key="id">
+      <image class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
+      <view class="info">
+        <view class="name">{{item.name}}</view>
+        <view class="muted">{{item.province}} · {{item.city}}<text class="visited" wx:if="{{item.visited}}">已到访</text></view>
+      </view>
+      <picker mode="date" start="1900-01-01" end="{{today}}" value="{{today}}" data-id="{{item.id}}" bindchange="chooseDate">
+        <view class="action">{{item.visited ? '再记一次' : '记到访'}}</view>
+      </picker>
+    </view>
+    <view class="empty muted" wx:if="{{!results.length}}">没有找到景区，试试其他地名</view>
+  </view>
+</view>

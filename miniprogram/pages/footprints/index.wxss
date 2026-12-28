@@ -1,0 +1,3 @@
+.stats { display: flex; justify-content: space-around; text-align: center; font-size: 25rpx; color: #63786f; padding: 30rpx 0; margin-top: -24rpx; position: relative; }
+.stats text { display: block; color: #146152; font: bold 56rpx/1.4 Georgia, serif; }
+button.remove { background: transparent; color: #a64b39; width: auto; margin: 0; }

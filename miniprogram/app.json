@@ -1,0 +1,22 @@
+{
+  "pages": ["pages/explore/index", "pages/footprints/index", "pages/me/index"],
+  "window": {
+    "navigationBarTitleText": "山河印",
+    "navigationBarBackgroundColor": "#f9f7f0",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f9f7f0"
+  },
+  "tabBar": {
+    "color": "#777d75",
+    "selectedColor": "#146152",
+    "backgroundColor": "#fffcf6",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/explore/index", "text": "探索", "iconPath": "assets/explore.png", "selectedIconPath": "assets/explore-on.png" },
+      { "pagePath": "pages/footprints/index", "text": "足迹", "iconPath": "assets/footprints.png", "selectedIconPath": "assets/footprints-on.png" },
+      { "pagePath": "pages/me/index", "text": "我的", "iconPath": "assets/me.png", "selectedIconPath": "assets/me-on.png" }
+    ]
+  },
+  "usingComponents": { "landscape": "/components/landscape/index" },
+  "sitemapLocation": "sitemap.json"
+}

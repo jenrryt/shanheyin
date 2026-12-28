@@ -1,0 +1,12 @@
+{
+  "projectname": "shanheyin",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": {
+    "useCompilerPlugins": ["typescript"],
+    "es6": true,
+    "minified": true,
+    "urlCheck": true
+  }
+}

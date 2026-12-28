@@ -1,0 +1,27 @@
+<landscape title="我的足迹" caption="沿着时间，重温山河" />
+<view class="body">
+  <view class="panel empty" wx:if="{{failed}}">读取失败，请稍后重新进入足迹</view>
+  <block wx:else>
+    <view class="panel stats">
+      <view>到访景区<text>{{stats.siteCount}}</text></view>
+      <view>到访次数<text>{{stats.visitCount}}</text></view>
+      <view>点亮省份<text>{{stats.provinceCount}}</text></view>
+    </view>
+    <view class="section">到访记录<text class="muted">按日期倒序</text></view>
+    <view class="panel">
+      <view wx:if="{{!entries.length}}" class="empty">
+        <view class="name">还没有足迹</view>
+        <view class="muted">从去过的第一处景区开始吧</view>
+        <button class="action primary" bindtap="explore">去记到访</button>
+      </view>
+      <view class="row" wx:for="{{entries}}" wx:key="id">
+        <image class="thumb" src="/assets/{{item.art}}.jpg" />
+        <view class="info">
+          <view class="name">{{item.name}}</view>
+          <view class="muted">{{item.date}}</view>
+        </view>
+        <button class="action remove" bindtap="remove" data-id="{{item.id}}">删除</button>
+      </view>
+    </view>
+  </block>
+</view>

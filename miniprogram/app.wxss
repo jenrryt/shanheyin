@@ -1,0 +1,14 @@
+page { background: #f9f7f0; color: #1c3935; font-size: 28rpx; line-height: 1.6; }
+.body { padding: 0 32rpx 60rpx; }
+.panel { background: #fffef9; border: 1rpx solid #ebe8dd; border-radius: 24rpx; padding: 0 28rpx; }
+.section { display: flex; align-items: center; justify-content: space-between; margin: 38rpx 4rpx 20rpx; font: bold 36rpx/1.5 "Songti SC", serif; }
+.muted { color: #67776f; font: normal 24rpx/1.6 sans-serif; }
+.row { display: flex; align-items: center; padding: 28rpx 0; }
+.row + .row { border-top: 1rpx solid #eeece3; }
+.thumb { width: 108rpx; height: 108rpx; border-radius: 18rpx; }
+.info { flex: 1; padding: 0 18rpx; }
+.name { font-weight: 600; font-size: 29rpx; margin-bottom: 6rpx; }
+button.action, .action { background: #e5efe8; color: #146152; font-size: 25rpx; font-weight: 500; padding: 0 22rpx; line-height: 72rpx; border-radius: 40rpx; text-align: center; }
+button.action::after { border: 0; }
+button.primary { background: #146152; color: white; margin-top: 30rpx; width: 250rpx; line-height: 82rpx; }
+.empty { padding: 64rpx 18rpx; text-align: center; }

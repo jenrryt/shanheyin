@@ -1,0 +1,5 @@
+.search { display: flex; align-items: center; background: #fffef9; padding: 0 32rpx; border-radius: 50rpx; height: 94rpx; position: relative; margin-top: -24rpx; box-shadow: 0 8rpx 28rpx #183f3610; }
+.search input { flex: 1; height: 80rpx; }
+.glass { width: 24rpx; height: 24rpx; border: 3rpx solid #507366; border-radius: 50%; margin-right: 26rpx; }
+.glass::after { content: ""; display: block; height: 14rpx; width: 3rpx; background: #507366; transform: translate(25rpx, 19rpx) rotate(-45deg); }
+.visited { margin-left: 14rpx; color: #ad4833; }

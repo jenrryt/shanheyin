@@ -1,0 +1,5 @@
+<view class="cover">
+  <image class="art" src="/assets/cover.jpg" mode="aspectFill" />
+  <view class="heading"><text>{{title}}</text><text class="seal">印</text></view>
+  <view class="caption">{{caption}}</view>
+</view>

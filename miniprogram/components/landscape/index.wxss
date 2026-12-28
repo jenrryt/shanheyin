@@ -1,0 +1,6 @@
+.cover { position: relative; height: 340rpx; background: #f9f7f0; }
+.art { position: absolute; width: 100%; height: 100%; }
+.heading, .caption { position: relative; margin-left: 40rpx; }
+.heading { display: flex; align-items: center; padding-top: 46rpx; font: bold 60rpx/1.45 "Songti SC", serif; letter-spacing: 5rpx; color: #173e38; }
+.seal { font-size: 26rpx; letter-spacing: 0; padding: 0 6rpx; margin-left: 12rpx; background: #ae4734; color: #fff7e9; border-radius: 7rpx; transform: rotate(-5deg); }
+.caption { margin-top: 10rpx; color: #48685e; font-size: 25rpx; letter-spacing: 2rpx; }
