@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9f7ef">
+  <title>山河拾印 · 探索</title>
+  <link rel="icon" href="LOGO_URL">
+  <style>/* CSS */</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><img id="logo" alt="">山河拾印</div>
+    <nav aria-label="主导航">
+      <a href="#explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z"/></svg>探索</a>
+      <a href="#footprints"><svg viewBox="0 0 24 24"><path d="M19 9c0 5-7 11-7 11S5 14 5 9a7 7 0 0 1 14 0Z"/><circle cx="12" cy="9" r="2.5"/><path d="M5 18q-7 4 7 4t7-4"/></svg>足迹</a>
+      <a href="#me"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.5"/><path d="M3 21c0-10 18-10 18 0"/></svg>我的</a>
+    </nav>
+  </div></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1><span id="heading"></span><b>印</b></h1>
+        <p id="caption"></p>
+        <label id="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input type="search" aria-label="搜索景区、城市或省份" placeholder="搜索景区、城市或省份" autocomplete="off">
+        </label>
+      </div>
+    </section>
+    <div class="wrap">
+      <p id="warning" role="alert" hidden></p>
+      <section id="content"></section>
+    </div>
+  </main>
+  <dialog aria-labelledby="question">
+    <form>
+      <h2 id="question"></h2>
+      <p id="detail"></p>
+      <label id="day">到访日期<input type="date" min="1900-01-01" required></label>
+      <small id="hint"></small>
+      <p id="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" id="cancel">取消</button><button id="confirm"></button></div>
+    </form>
+  </dialog>
+  <output role="status" hidden></output>
+  <script>/* JS */</script>
+</body>
+</html>

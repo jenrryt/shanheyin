@@ -2,13 +2,18 @@
   "name": "shanheyin",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "npm run build && node --test tests/*.test.cjs"
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "preview": "node preview/build.cjs --serve",
+    "build:preview": "node preview/build.cjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "miniprogram-api-typings": "5.3.2",
     "typescript": "5.9.3"
   }

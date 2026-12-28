@@ -14,3 +14,8 @@ export const sites: Site[] = [
   { id: 'jiuzhaigou', name: '九寨沟风景名胜区', province: '四川', city: '阿坝', art: 'valley' },
   { id: 'wuyishan', name: '武夷山风景名胜区', province: '福建', city: '南平', art: 'river' }
 ]
+
+export function filterSites(keyword: string, visited: string[]) {
+  return sites.filter(s => [s.name, s.city, s.province].some(v => v.includes(keyword.trim())))
+    .map(s => ({ ...s, visited: visited.includes(s.id) }))
+}

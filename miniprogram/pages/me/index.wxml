@@ -5,7 +5,7 @@
     <view class="row link" bindtap="openJournal">管理到访记录<text>›</text></view>
     <view class="row muted">到访记录只保存在当前设备的微信小程序中，未同步到云端。清理小程序数据或更换设备可能导致记录丢失。</view>
   </view>
-  <view class="section">关于山河印</view>
+  <view class="section">关于山河拾印</view>
   <view class="panel">
     <view class="row link">开发版<text class="muted">M1.1 · 0.1.0</text></view>
     <view class="row muted">当前仅提供示例景区，暂未接入完整的全国 5A 景区名录。无需授权定位，可手动选择到访日期。</view>

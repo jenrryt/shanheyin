@@ -1,11 +1,6 @@
-import { sites } from '../../domain/catalog'
+import { filterSites, sites } from '../../domain/catalog'
 import { localDay } from '../../domain/visits'
 import { journal, reportError } from '../../services/journal'
-
-function filterSites(keyword: string, visited: string[]) {
-  return sites.filter(s => [s.name, s.city, s.province].some(v => v.includes(keyword.trim())))
-    .map(s => ({ ...s, visited: visited.includes(s.id) }))
-}
 
 Page({
   data: {
