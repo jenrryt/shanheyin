@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/explore/index", "pages/footprints/index", "pages/me/index"],
+  "pages": ["pages/explore/index", "pages/footprints/index", "pages/me/index", "pages/site/index"],
   "window": {
     "navigationBarTitleText": "山河拾印",
     "navigationBarBackgroundColor": "#f9f7f0",
@@ -17,6 +17,6 @@
       { "pagePath": "pages/me/index", "text": "我的", "iconPath": "assets/me.png", "selectedIconPath": "assets/me-on.png" }
     ]
   },
-  "usingComponents": { "landscape": "/components/landscape/index" },
+  "usingComponents": { "visit-picker": "/components/visit-picker/index", "landscape": "/components/landscape/index" },
   "sitemapLocation": "sitemap.json"
 }

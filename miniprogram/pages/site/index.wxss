@@ -1,0 +1,3 @@
+.photo { width: 100%; height: 400rpx; }
+.grade { font: 26rpx sans-serif; color: #146152; }
+button.action { margin: 0 20rpx 0 0; }

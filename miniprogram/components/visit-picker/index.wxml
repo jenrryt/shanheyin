@@ -1,0 +1,1 @@
+<picker mode="multiSelector" range="{{ranges}}" value="{{indices}}" bindcolumnchange="changeColumn" bindcancel="reset" bindchange="choose"><view class="record">{{label}}</view></picker>

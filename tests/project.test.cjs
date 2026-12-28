@@ -9,7 +9,8 @@ const { sites } = require('../.build/domain/catalog')
 
 test('所有页面、组件、图标和名录资源已打包', () => {
   assert.ok(config.setting.useCompilerPlugins.includes('typescript'))
-  assert.deepEqual(app.pages, app.tabBar.list.map(item => item.pagePath))
+  assert.deepEqual(app.tabBar.list.map(item => item.pagePath), app.pages.slice(0, 3))
+  assert.ok(app.pages.includes('pages/site/index'))
   const check = name => assert.ok(fs.statSync(path.join(root, name)).size > 0)
   for (const base of [...app.pages, ...Object.values(app.usingComponents)]) {
     for (const ext of ['ts', 'wxml', 'wxss', 'json']) check(base + '.' + ext)

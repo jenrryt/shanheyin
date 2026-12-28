@@ -164,3 +164,60 @@ select { flex:1; font:inherit; font-size:16px; padding:12px; color:var(--ink); b
   .pin[data-site=xihu] b { top:-23px; left:7px }
   .pin[data-site=gugong] b { left:auto; right:29px }
 }
+/* 个人清单与景区操作 */
+.filters,.card-actions,.wish-row,.wish-detail,.settings summary { display:flex; align-items:center; gap:10px }
+.filters { margin:0 0 18px }
+.filters button { padding:6px 18px; background:transparent; color:#4e675c }
+.filters button[aria-pressed=true] { background:#dfebe1; font-weight:600; color:#115849 }
+.card-main,.card-main:hover,.wish-detail,.wish-detail:hover { background:none; color:var(--ink); padding:0; text-align:left; border-radius:0 }
+.card-main { flex:1; display:flex; flex-direction:column }
+.card-main:hover h3,.wish-detail:hover h3 { color:#137362; text-decoration:underline; text-underline-offset:4px }
+.card-actions { gap:6px }
+.card-actions button { padding:9px 0; font-size:14px; flex:1; white-space:nowrap }
+.card-actions .record::before { content:none }
+.wish { color:#88541e; background:#fcf1dc; font-size:14px; white-space:nowrap; padding:9px 14px }
+.wish:hover,.wish[aria-pressed=true] { background:#fce9c2; color:#88541e }
+.wish-row,.settings summary { justify-content:space-between }
+.wish-row { padding:16px 0 }
+.wish-row+.wish-row { border-top:1px solid var(--line) }
+.wish-detail { flex:1; gap:16px }
+.wish-detail img { width:72px; border-radius:13px }
+.wish-detail small { display:block; margin-top:3px }
+.wish-empty { text-align:center; padding:32px 0 }
+.wish-empty p { padding:8px 0 20px }
+.wish-empty a { display:inline-block; background:var(--green); color:white; padding:9px 32px; border-radius:28px; font-size:15px }
+.settings summary { padding:20px 0; cursor:pointer; list-style:none }
+.settings summary::-webkit-details-marker { display:none }
+.settings summary small::after { content:" ﹀"; font-size:11px }
+.settings details[open] small::after { content:" ︿" }
+.settings p { padding-top:0 }
+.edition { display:block; text-align:center; margin-top:25px; font-size:13px }
+#site-detail { padding:0; max-height:85dvh }
+.site-art { width:100%; object-fit:cover; height:175px; display:block }
+.close { position:absolute; right:14px; top:14px; width:36px; height:36px; padding:0; line-height:1; font-size:24px; background:#fffefaef }
+.site-body { padding:20px 24px 26px }
+.site-body h2 { display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:22px }
+.site-body .grade { font:600 12px sans-serif; color:var(--green); padding:4px 6px; background:#e3efe8; border-radius:5px; letter-spacing:0 }
+.site-count { margin-top:12px; font-size:15px }
+.site-history { max-height:130px; overflow:auto; margin:12px 0; color:#63766b; font-size:14px }
+.site-history p { padding:7px 0; border-bottom:1px solid var(--line) }
+.site-record { color:white; background:var(--green) }
+.manage { flex:1; text-align:center }
+.failure { color:var(--red); font-size:14px; margin-top:12px }
+@media(max-width:740px) {
+  .filters { gap:4px; margin-bottom:12px }
+  .filters button { font-size:14px; padding:6px 13px }
+  .card-main { flex-direction:row; align-items:center; gap:10px }
+  .card .card-main .info { margin:0 }
+  .card-actions { flex-direction:column-reverse; gap:4px }
+  .card-actions button { width:78px; font-size:13px; padding:6px 0 }
+  .wish-row { padding:12px 0 }
+  .wish-detail { gap:10px }
+  .wish-detail img { width:54px }
+  .wish-detail small,.settings small { font-size:12px }
+  .wishlist { padding:0 12px }
+  .wishlist .wish { padding:8px 10px; font-size:13px }
+  .settings { padding:0 17px }
+  .settings summary,.settings a { padding:16px 0; font-size:15px }
+  .wish-empty p { font-size:13px }
+}

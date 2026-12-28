@@ -1,13 +1,37 @@
-<landscape title="我的山河" caption="本机旅行手记" />
+<landscape title="我的山河" caption="本机手记 · 仅本机保存" />
 <view class="body">
-  <view class="section">数据与隐私</view>
-  <view class="panel">
-    <view class="row link" bindtap="openJournal">管理到访记录<text>›</text></view>
-    <view class="row muted">到访记录只保存在当前设备的微信小程序中，未同步到云端。清理小程序数据或更换设备可能导致记录丢失。</view>
-  </view>
-  <view class="section">关于山河拾印</view>
-  <view class="panel">
-    <view class="row link">开发版<text class="muted">M1.1 · 0.1.0</text></view>
-    <view class="row muted">当前仅提供示例景区，暂未接入完整的全国 5A 景区名录。无需授权定位，可手动选择到访年月。</view>
-  </view>
+  <view wx:if="{{failed}}" class="empty">读取本机记录失败<button class="action" bindtap="onShow">重试</button></view>
+  <block wx:else>
+    <view class="section">想去清单<text class="muted">{{active.length}} 处 · 最近收藏在前</text></view>
+    <view class="panel">
+      <view class="empty" wx:if="{{!active.length}}">
+        <view class="name">想去哪里走走？</view>
+        <view class="muted">在探索页点「☆ 想去」，就能把景区留在这里。</view>
+        <button class="action primary" bindtap="explore">去探索</button>
+      </view>
+      <view class="row" wx:for="{{active}}" wx:key="id">
+        <view class="summary" data-id="{{item.id}}" bindtap="openSite">
+          <image class="thumb" src="/assets/{{item.art}}.jpg" />
+          <view class="info">
+            <view class="name">{{item.name}} ›</view>
+            <view class="muted">{{item.province}} · {{item.city}}</view>
+          </view>
+        </view>
+        <button class="action cancel" data-id="{{item.id}}" bindtap="removeWish">取消想去</button>
+      </view>
+    </view>
+    <view wx:if="{{inactive.length}}" class="panel history">
+      <view class="row muted">已失效</view>
+      <view wx:for="{{inactive}}" wx:key="siteId" class="row link">
+        <text>{{item.name}}</text><button class="action cancel" data-id="{{item.siteId}}" bindtap="removeWish">移除</button>
+      </view>
+    </view>
+    <view class="section">数据管理</view>
+    <view class="panel">
+      <view class="row link" bindtap="openJournal">管理到访记录<text class="muted">{{stats.visitCount}} 次 ›</text></view>
+      <view class="row link" bindtap="togglePrivacy">存储与隐私<text class="muted">{{privacy ? '收起' : '仅本机保存'}} ›</text></view>
+      <view class="row muted" wx:if="{{privacy}}">想去清单和到访记录只保存在当前设备的小程序中。清理数据或换设备可能丢失记录。未启用云同步，不会自动分享。</view>
+    </view>
+  </block>
+  <view class="footer muted">山河拾印 · 本机演示版</view>
 </view>

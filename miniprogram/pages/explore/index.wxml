@@ -2,7 +2,7 @@
 <view class="body">
   <view class="search">
     <view class="glass"></view>
-    <input placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
+    <input value="{{keyword}}" placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
   </view>
   <view class="section">
     <text>景区名录</text>
@@ -11,20 +11,25 @@
       <view class="{{mapMode ? 'active' : ''}}" data-mode="map" bindtap="changeMode">地图</view>
     </view>
   </view>
+  <view class="filters">
+    <view wx:for="{{statuses}}" wx:key="*this" class="{{status === item ? 'active' : ''}}" data-status="{{item}}" bindtap="filterStatus">{{item}}</view>
+  </view>
   <map wx:if="{{mapMode && selected}}" class="map"
     longitude="{{selected.longitude}}" latitude="{{selected.latitude}}" scale="{{results.length === 1 ? 10 : 5}}"
     markers="{{markers}}" include-points="{{markers}}" bindmarkertap="selectMarker" bindcallouttap="selectMarker" />
   <view class="panel">
     <view class="row" wx:for="{{mapMode ? (selected ? [selected] : []) : results}}" wx:key="id">
-      <image class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
-      <view class="info">
-        <view class="name">{{item.name}}</view>
+      <image data-id="{{item.id}}" bindtap="openSite" class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
+      <view class="info" data-id="{{item.id}}" bindtap="openSite">
+        <view class="name">{{item.name}} ›</view>
         <view class="muted">{{item.province}} · {{item.city}}<text class="visited" wx:if="{{item.visited}}">已到访</text></view>
       </view>
-      <picker mode="date" fields="month" start="1900-01" end="{{currentMonth}}" value="{{currentMonth}}" data-id="{{item.id}}" bindchange="chooseDate">
-        <view class="action">{{item.visited ? '再记一次' : '记到访'}}</view>
-      </picker>
+      <view wx:if="{{!item.visited}}" class="wish" data-id="{{item.id}}" bindtap="toggleWish">{{item.wanted ? '★' : '☆'}} 想去</view>
+      <visit-picker data-id="{{item.id}}" label="{{item.visited ? '再记一次' : '我去过'}}" bindchosen="chooseDate" />
     </view>
-    <view class="empty muted" wx:if="{{!results.length}}">没有找到景区，试试其他地名</view>
+    <view class="empty muted" wx:if="{{!results.length}}">没有找到景区
+      <button wx:if="{{keyword}}" class="action" bindtap="clearKeyword">清空搜索</button>
+      <button wx:if="{{status !== '全部'}}" class="action" data-status="全部" bindtap="filterStatus">重置筛选</button>
+    </view>
   </view>
 </view>

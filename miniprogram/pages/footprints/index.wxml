@@ -15,9 +15,9 @@
       <button class="action primary" bindtap="explore">去记到访</button>
     </view>
     <block wx:for="{{entries}}" wx:key="id">
-      <view wx:if="{{item.showYear}}" class="year">{{item.year}} 年</view>
+      <view wx:if="{{item.showYear}}" class="year">{{item.yearLabel}}</view>
       <view class="row visit">
-        <view class="month">{{item.month}} 月</view>
+        <view class="month">{{item.monthLabel}}</view>
         <image class="thumb" src="/assets/{{item.art}}.jpg" />
         <view class="info">
           <view class="name">{{item.name}}</view>

@@ -1,6 +1,7 @@
-import { sites, filterSites } from '../miniprogram/domain/catalog'
+import { statuses, filterSites } from '../miniprogram/domain/catalog'
 import { createJournal } from '../miniprogram/domain/journal'
-import { localMonth, summarize, sampleVisits, timeline } from '../miniprogram/domain/visits'
+import { personalView, siteView } from '../miniprogram/app-core/personal'
+import { deletionImpact, localMonth, summarize, sampleVisits, timeline } from '../miniprogram/domain/visits'
 
 import { showMap } from './map'
 
@@ -10,7 +11,9 @@ $('#logo').src = $('link[rel=icon]').href
 $('.hero').style.setProperty('--cover', 'url(' + image('cover') + ')')
 const query = $('#search input')
 const content = $('#content')
-const dialog = $('dialog')
+const dialog = $('#visit')
+const detail = $('#site-detail')
+let status = '全部', wishes = [], readFailed = false
 const year = $('#year')
 const month = $('#month')
 let mode = 'list', selectedId, disposeMap, sample = false
@@ -18,7 +21,7 @@ const confirm = $('#confirm')
 const headings = {
   explore: ['探索山河', '选一处景，记一程路'],
   footprints: ['我的足迹', '沿着时间，重温山河'],
-  me: ['我的山河', '本机旅行手记']
+  me: ['我的山河', '本机手记 · 仅本机保存']
 }
 let page, visits = [], timer
 const memory = new Map()
@@ -37,14 +40,7 @@ const journal = createJournal({
   },
   write(key, records) {
     if (useMemory) memory.set(key, records)
-    else {
-      try { localStorage.setItem(key, JSON.stringify(records)) }
-      catch {
-        useMemory = true
-        memory.set(key, records)
-        warn('无法写入浏览器存储，当前改动仅在本次预览中有效。')
-      }
-    }
+    else localStorage.setItem(key, JSON.stringify(records))
   }
 })
 
@@ -71,6 +67,57 @@ function section(title, note) {
   content.append(heading)
   return heading
 }
+function wishAction(site, remove = false) {
+  const isWanted = remove || site.wanted
+  const action = node('button','wish', remove ? '取消想去' : isWanted ? '★ 已想去' : '☆ 想去')
+  action.setAttribute('aria-pressed',String(isWanted))
+  action.onclick = async () => {
+    action.disabled = true
+    try {
+      await journal.setWanted(site.id,!isWanted)
+      await refresh()
+      notify(isWanted ? '已移出想去清单' : '已加入想去清单')
+    } catch {
+      action.disabled = false
+      if (detail.open) detail.querySelector('.failure').hidden = false
+      else notify('未能保存，请检查本机存储后重试')
+    }
+  }
+  return action
+}
+function showSite(id) {
+  const site = siteView(id,{ visits, wishes })
+  if (!site) return detail.close()
+  detail.dataset.id = id
+  const close = node('button','close','×')
+  close.setAttribute('aria-label','关闭详情')
+  close.onclick = () => detail.close()
+  const photo = node('img','site-art')
+  photo.src = image(site.art)
+  photo.alt = ''
+  const body = node('div','site-body')
+  const title = node('h2','',site.name)
+  title.append(node('span','grade','5A'))
+  body.append(title,node('small','',site.province + ' · ' + site.city))
+  const actions = node('div','actions')
+  if (!site.count) actions.append(wishAction(site))
+  else {
+    body.append(node('p','site-count','去过 ' + site.count + ' 次' + (site.latest ? ' · 最近到访 ' + site.latest : '')))
+    const records = node('div','site-history')
+    for (const visit of site.records) records.append(node('p','',visit.date || '日期不详'))
+    body.append(records)
+    actions.append(node('a','manage','管理记录'))
+    actions.firstChild.href = '#footprints'
+  }
+  const record = node('button','site-record',site.count ? '再记一次' : '我去过')
+  record.onclick = () => openDialog(site)
+  const error = node('p','failure','保存失败，请检查本机存储后重试')
+  error.hidden = true
+  actions.append(record)
+  body.append(actions,error)
+  detail.replaceChildren(photo,close,body)
+  if (!detail.open) detail.showModal()
+}
 function item(site) {
   const {visited} = site
   const entry = node('article', 'card')
@@ -81,14 +128,21 @@ function item(site) {
   const location = node('div', 'location', site.province + ' · ' + site.city)
   location.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>')
   info.append(node('h3', '', site.name), location)
-  const action = node('button', 'record', visited ? '再记一次' : '记到访')
+  const more = node('button','card-main')
+  more.append(photo,info)
+  more.onclick = () => showSite(site.id)
+  const action = node('button', 'record', visited ? '再记一次' : '我去过')
   action.onclick = () => openDialog(site)
-  entry.append(photo, info, action)
+  const buttons = node('div','card-actions')
+  if (!visited) buttons.append(wishAction(site))
+  buttons.append(action)
+  entry.append(more, buttons)
   if (visited) entry.append(node('span', 'stamp', '已到访'))
   return entry
 }
 function explore() {
-  const results = filterSites(query.value, visits.map(v => v.siteId))
+  const view = personalView({ visits, wishes })
+  const results = filterSites(query.value, view.visited, view.wanted, status)
   const heading = section('景区名录')
   const modes = node('div','modes')
   for (const [value, label] of [['list','列表'],['map','地图']]) {
@@ -98,6 +152,14 @@ function explore() {
     modes.append(button)
   }
   heading.append(modes)
+  const filters = node('div','filters')
+  for (const value of statuses) {
+    const option = node('button','',value)
+    option.setAttribute('aria-pressed', String(value === status))
+    option.onclick = () => { status = value; draw() }
+    filters.append(option)
+  }
+  content.append(filters)
   if (mode === 'map' && results.length) {
     disposeMap = showMap(content, results, selectedId, site => {
       selectedId = site.id
@@ -110,8 +172,11 @@ function explore() {
   if (!results.length) {
     const clear = node('button', '', '清空搜索')
     clear.onclick = () => { query.value = ''; draw(); query.focus() }
-    const empty = node('div', 'empty', '没有找到景区，试试其他地名')
-    empty.append(clear)
+    const empty = node('div', 'empty', '没有符合条件的景区')
+    const reset = node('button','','重置筛选')
+    reset.onclick = () => { status = '全部'; draw() }
+    if (query.value) empty.append(clear)
+    if (status !== '全部') empty.append(reset)
     content.append(empty)
   }
   content.append(grid)
@@ -133,14 +198,14 @@ function footprints() {
   if (sample) content.append(node('small', 'notice', '示例数据，不计入你的足迹'))
   const list = node('div', 'timeline')
   for (const visit of timeline(records)) {
-    if (visit.showYear) list.append(node('h3', 'year', visit.year + ' 年'))
+    if (visit.showYear) list.append(node('h3', 'year', visit.yearLabel))
     const row = node('article','entry')
     const photo = node('img','art')
     photo.alt = ''
     photo.src = image(visit.art)
     const info = node('div','info')
     info.append(node('h3','',visit.name),node('div','location',visit.location))
-    row.append(node('time','',visit.month + ' 月'),photo,info)
+    row.append(node('time','',visit.monthLabel),photo,info)
     if (!sample) {
       const remove = node('button','remove','删除')
       remove.onclick = () => openDialog(visit, visit.date, visit.id)
@@ -153,29 +218,87 @@ function footprints() {
   }
   content.append(list)
 }
+function myPage() {
+  const { active, inactive, stats } = personalView({ visits, wishes })
+  section('想去清单', active.length + ' 处 · 最近收藏在前')
+  const list = node('div','panel wishlist')
+  for (const site of active) {
+    const row = node('div','wish-row')
+    const button = node('button','wish-detail')
+    const thumb = node('img','')
+    thumb.src = image(site.art)
+    thumb.alt = ''
+    const text = node('div','')
+    text.append(node('h3','',site.name + ' ›'),node('small','',site.province + ' · ' + site.city))
+    button.append(thumb,text)
+    button.onclick = () => showSite(site.id)
+    row.append(button,wishAction(site,true))
+    list.append(row)
+  }
+  if (!active.length) {
+    list.innerHTML = '<div class="wish-empty"><h3>想去哪里走走？</h3><p>在探索页点「☆ 想去」，就能把景区留在这里。</p><a href="#explore">去探索</a></div>'
+  }
+  content.append(list)
+  if (inactive.length) {
+    section('已失效')
+    const history = node('div','panel wishlist')
+    for (const wish of inactive) {
+      const row = node('div','wish-row')
+      const remove = wishAction({id:wish.siteId},true)
+      remove.textContent = '移除'
+      row.append(node('span','',wish.name),remove)
+      history.append(row)
+    }
+    content.append(history)
+  }
+  section('数据管理')
+  const panel = node('div','panel settings')
+  const manage = node('a','','管理到访记录')
+  manage.href = '#footprints'
+  manage.append(node('small','',stats.visitCount + ' 次  ›'))
+  const privacy = node('details','')
+  const summary = node('summary','','存储与隐私')
+  summary.append(node('small','',useMemory ? '临时预览' : '仅本机保存'))
+  privacy.append(summary,node('p','',useMemory ? '当前预览无法使用本地存储，刷新或关闭后数据会丢失。' : '想去清单和到访记录只保存在当前浏览器，不会同步到微信或自动分享。清除浏览器数据可能丢失记录。'))
+  panel.append(manage,privacy)
+  content.append(panel,node('small','edition','山河拾印 · 本机演示版'))
+}
 function draw() {
   disposeMap?.()
   disposeMap = null
   content.replaceChildren()
   if (page === 'explore') explore()
   if (page === 'footprints') footprints()
-  if (page === 'me') {
-    section('数据与隐私')
-    content.insertAdjacentHTML('beforeend', '<div class="panel"><a href="#footprints">管理到访记录 <span>›</span></a><p>记录只保存在当前浏览器，不会同步到微信。清除浏览器数据可能会丢失记录。</p></div>')
-    section('关于山河拾印', '浏览器预览版 · M1.1')
-    content.insertAdjacentHTML('beforeend', '<div class="panel"><p>当前收录五处示例景区，可手动选择到访年月，无需授权定位。</p></div>')
-  }
+  if (page === 'me') myPage()
 }
 async function refresh() {
-  try { visits = await journal.list() }
-  catch { warn('无法读取本地记录，请检查浏览器存储设置。原记录未被覆盖。') }
+  try {
+    const data = await journal.pull()
+    visits = data.visits
+    wishes = data.wishes
+    if (readFailed) $('#warning').hidden = true
+    readFailed = false
+  } catch {
+    readFailed = true
+    warn('本机记录读取失败，原数据未被覆盖。')
+    const retry = node('button','','重试')
+    retry.onclick = refresh
+    $('#warning').append(retry)
+  }
+  if (page === 'me' && readFailed) {
+    detail.close()
+    content.replaceChildren()
+    return
+  }
   draw()
+  if (detail.open) showSite(detail.dataset.id)
 }
 function navigate() {
   const hash = location.hash.slice(1)
   sample = false
   page = Object.hasOwn(headings, hash) ? hash : 'explore'
   dialog.close()
+  detail.close()
   for (const tab of document.querySelectorAll('nav a')) {
     if (tab.hash === '#' + page) {
       tab.setAttribute('aria-current', 'page')
@@ -183,7 +306,7 @@ function navigate() {
     } else tab.removeAttribute('aria-current')
   }
   $('#heading').textContent = headings[page][0]
-  $('#caption').textContent = headings[page][1]
+  $('#caption').textContent = page === 'me' && useMemory ? '本机手记 · 临时预览' : headings[page][1]
   $('#search').hidden = page !== 'explore'
   $('.hero').classList.toggle('compact', page !== 'explore')
   window.scrollTo(0,0)
@@ -192,25 +315,26 @@ function navigate() {
 function setPeriod() {
   const current = localMonth(new Date())
   const thisYear = Number(current.slice(0,4))
-  year.replaceChildren()
+  year.replaceChildren(new Option('日期不详',''))
   for (let n = thisYear; n >= 1900; n--) year.add(new Option(n + ' 年', n))
   function months(selected) {
     const max = Number(year.value) === thisYear ? Number(current.slice(5)) : 12
-    month.replaceChildren()
+    month.disabled = !year.value
+    month.replaceChildren(new Option(year.value ? '只记年份' : '—',''))
     for (let n = 1; n <= max; n++) month.add(new Option(n + ' 月', String(n).padStart(2, '0')))
-    month.selectedIndex = Math.min(selected, max) - 1
+    month.selectedIndex = Math.min(selected, max)
   }
   year.onchange = () => months(Number(month.value))
-  months(Number(current.slice(5)))
+  months(0)
 }
 
 function openDialog(site, period, id) {
-  const deleting = Boolean(period)
+  const deleting = id !== undefined
   $('#question').textContent = deleting ? '删除这次到访？' : '记录到访'
-  $('#detail').textContent = site.name + (period ? ' · ' + period : '')
+  $('#detail').textContent = site.name + (deleting ? ' · ' + (period || '日期不详') : '')
   $('#period').hidden = deleting
   if (!deleting) setPeriod()
-  $('#hint').textContent = deleting ? '删除后无法恢复。' : '每次确认都会新增一条到访记录。'
+  $('#hint').textContent = deleting ? deletionImpact(visits,id) : '日期可以留空。保存后将自动移出想去清单。'
   $('#error').hidden = true
   confirm.textContent = deleting ? '删除' : '确认记录'
   confirm.classList.toggle('danger', deleting)
@@ -218,7 +342,7 @@ function openDialog(site, period, id) {
     confirm.disabled = true
     try {
       if (deleting) await journal.remove(id)
-      else await journal.record(site.id, year.value + '-' + month.value)
+      else await journal.record(site.id, year.value ? year.value + (month.value ? '-' + month.value : '') : null)
       dialog.close()
       await refresh()
       notify(deleting ? '已删除这次到访' : '已记入足迹')

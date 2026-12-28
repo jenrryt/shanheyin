@@ -1,2 +1,5 @@
+.summary { display: flex; flex: 1; align-items: center; }
 .link { justify-content: space-between; }
-.link > text:not(.muted) { color: #146152; font-size: 40rpx; }
+button.cancel { margin: 0; width: auto; font-size: 24rpx; padding: 0 14rpx; background: #fbf2de; color: #93612c; }
+.history { margin-top: 20rpx; }
+.footer { margin: 36rpx auto 0; text-align: center; }

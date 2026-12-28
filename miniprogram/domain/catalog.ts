@@ -18,7 +18,11 @@ export const sites: Site[] = [
   { id: 'wuyishan', name: '武夷山风景名胜区', province: '福建', city: '南平', art: 'river', latitude: 27.65, longitude: 117.96, label: '武夷山' }
 ]
 
-export function filterSites(keyword: string, visited: string[]) {
-  return sites.filter(s => [s.name, s.city, s.province].some(v => v.includes(keyword.trim())))
-    .map(s => ({ ...s, visited: visited.includes(s.id) }))
+export type Status = '全部' | '想去' | '去过' | '未去'
+export const statuses: Status[] = ['全部', '去过', '想去', '未去']
+
+export function filterSites(keyword: string, visited: string[], wanted: string[] = [], status: Status = '全部') {
+  return sites.filter(s => [s.name, s.label, s.city, s.province].some(v => v.includes(keyword.trim())))
+    .map(s => ({ ...s, visited: visited.includes(s.id), wanted: wanted.includes(s.id) }))
+    .filter(s => status === '全部' || status === (s.visited ? '去过' : s.wanted ? '想去' : '未去'))
 }

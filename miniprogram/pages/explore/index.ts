@@ -1,16 +1,17 @@
-import { filterSites, sites } from '../../domain/catalog'
-import { localMonth } from '../../domain/visits'
+import { filterSites, sites, Status, statuses } from '../../domain/catalog'
+import { personalView } from '../../app-core/personal'
+import { changeWish, confirmVisit, openSite } from '../../services/actions'
 import { journal, reportError } from '../../services/journal'
 
-function selection(keyword: string, visited: string[], selectedId = '') {
-  const results = filterSites(keyword, visited)
+function selection(keyword: string, visited: string[], wanted: string[], status: Status, selectedId = '') {
+  const results = filterSites(keyword, visited, wanted, status)
   const selected = results.find(s => s.id === selectedId) || results[0] || null
   const markers = results.map(site => ({
     id: sites.findIndex(s => s.id === site.id) + 1,
     latitude: site.latitude, longitude: site.longitude,
     iconPath: '/assets/footprints-on.png', width: 30, height: 30,
     callout: {
-      content: site.label + (site.visited ? ' · 已到访' : ''),
+      content: site.label + (site.visited ? ' · 已到访' : site.wanted ? ' · 想去' : ''),
       display: site === selected ? 'ALWAYS' as const : 'BYCLICK' as const,
       color: '#ffffff', bgColor: '#146152', padding: 6, borderRadius: 6
     }
@@ -20,47 +21,43 @@ function selection(keyword: string, visited: string[], selectedId = '') {
 
 Page({
   data: {
-    currentMonth: localMonth(new Date()), mapMode: false,
-    keyword: '', visited: [] as string[], ...selection('', [])
+    statuses, status: '全部' as Status, mapMode: false, wanted: [] as string[],
+    keyword: '', visited: [] as string[], ...selection('', [], [], '全部')
   },
   async onShow() {
-    this.setData({ currentMonth: localMonth(new Date()) })
     await this.refresh()
   },
   async refresh() {
     try {
-      const visited = (await journal.list()).map(v => v.siteId)
-      this.setData({ visited, ...selection(this.data.keyword, visited, this.data.selected?.id) })
+      const { visited, wanted } = personalView(await journal.pull())
+      this.setData({ visited, wanted, ...selection(this.data.keyword, visited, wanted, this.data.status, this.data.selected?.id) })
     } catch (error) { reportError(error) }
+  },
+  clearKeyword() {
+    this.setData({ keyword: '', ...selection('', this.data.visited, this.data.wanted, this.data.status) })
   },
   search(event: WechatMiniprogram.Input) {
     const keyword = event.detail.value
-    this.setData({ keyword, ...selection(keyword, this.data.visited) })
+    this.setData({ keyword, ...selection(keyword, this.data.visited, this.data.wanted, this.data.status) })
   },
   changeMode(event: WechatMiniprogram.TouchEvent) {
     this.setData({ mapMode: event.currentTarget.dataset.mode === 'map' })
   },
   selectMarker(event: WechatMiniprogram.CustomEvent<{ markerId: number }>) {
     const site = sites[event.detail.markerId - 1]
-    if (site) this.setData(selection(this.data.keyword, this.data.visited, site.id))
+    if (site) this.setData(selection(this.data.keyword, this.data.visited, this.data.wanted, this.data.status, site.id))
   },
-  chooseDate(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+  openSite,
+  filterStatus(event: WechatMiniprogram.TouchEvent) {
+    const status = event.currentTarget.dataset.status as Status
+    this.setData({ status, ...selection(this.data.keyword, this.data.visited, this.data.wanted, status) })
+  },
+  toggleWish(event: WechatMiniprogram.TouchEvent) {
+    const site = this.data.results.find(s => s.id === event.currentTarget.dataset.id)
+    if (site) return changeWish(site.id, !site.wanted, () => this.refresh())
+  },
+  chooseDate(event: WechatMiniprogram.CustomEvent<{ value: string | null }>) {
     const site = sites.find(s => s.id === event.currentTarget.dataset.id)
-    if (!site) return
-    const month = event.detail.value
-    wx.showModal({
-      title: '记录到访',
-      content: month + ' · ' + site.name + '\n每次确认都会新增一条到访记录。',
-      confirmText: '确认记录',
-      confirmColor: '#146152',
-      success: async result => {
-        if (!result.confirm) return
-        try {
-          await journal.record(site.id, month)
-          await this.refresh()
-          wx.showToast({ title: '已记入足迹' })
-        } catch (error) { reportError(error) }
-      }
-    })
+    if (site) confirmVisit(site, event.detail.value, () => this.refresh())
   }
 })

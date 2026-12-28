@@ -16,8 +16,9 @@ beforeEach(() => {
   }
 })
 
-test('年月按设备本地时间，拒绝精确到日、非法年月、未来月份和未知景区', () => {
-  assert.equal(localMonth(new Date(2024, 1, 29, 23, 59)), date)
+test('年月按北京时间，拒绝精确到日、非法年月、未来月份和未知景区', () => {
+  assert.equal(localMonth(new Date('2024-02-29T15:59:59Z')), date)
+  assert.equal(localMonth(new Date('2024-02-29T16:00:00Z')), '2024-03')
   for (const bad of ['2024-02-29', '2024-13', '2024-00', '2024-03', '2024-2', '1899-12']) {
     assert.throws(() => addVisit([], 'xihu', bad, date))
   }
@@ -112,7 +113,109 @@ test('旧到访记录按月展示，新增记录不补日、不覆盖旧日期',
   const rows = timeline(await journal.list())
   assert.deepEqual(rows.map(e => e.date), ['2025-01', '2024-02', '2024-02'])
   assert.deepEqual(rows.map(e => e.showYear), [true, true, false])
-  assert.deepEqual(storage.get(key).map(e => e.date), ['2024-02-29','2024-02','2025-01'])
+  assert.deepEqual((await journal.list()).map(e => e.date), ['2024-02-29','2024-02','2025-01'])
+  assert.deepEqual(storage.get(key).map(e => e.date), ['2024-02-29'])
+  storage.clear()
   storage.set(key, [{ id: 1, siteId: 'xihu', date: '2023-02-29' }])
   await assert.rejects(journal.list())
+})
+
+test('U02 与 S05：收藏倒序、幂等、首次到访移除、删完不恢复', async () => {
+  const { personalView, siteView } = require('../.build/app-core/personal')
+  const { filterSites } = require('../.build/domain/catalog')
+  await Promise.all([journal.setWanted('xihu',true),journal.setWanted('gugong',true)])
+  await journal.setWanted('xihu',true)
+  const view = personalView(await journal.pull())
+  assert.deepEqual(view.wanted,['gugong','xihu'])
+  assert.equal(view.stats.visitCount,0)
+  assert.deepEqual(filterSites('杭州',view.visited,view.wanted,'想去').map(s=>s.id),['xihu'])
+  assert.equal(filterSites('杭州',view.visited,view.wanted,'未去').length,0)
+  await journal.record('xihu',null)
+  assert.deepEqual(personalView(await journal.pull()).wanted,['gugong'])
+  await assert.rejects(journal.setWanted('xihu',true))
+  await journal.record('xihu','2024')
+  const data = await journal.pull()
+  assert.equal(siteView('xihu',data).latest,'2024')
+  assert.deepEqual(siteView('xihu',data).records.map(r=>r.date),['2024',''])
+  assert.deepEqual(personalView(data).stats,{siteCount:1,visitCount:2,provinceCount:1})
+  for (const v of data.visits) await journal.remove(v.id)
+  assert.deepEqual(personalView(await journal.pull()).wanted,['gugong'])
+  await journal.setWanted('gugong',false)
+  assert.deepEqual((await journal.pull()).wishes,[])
+})
+
+test('U02：已失效想去独立显示，仍可移除',async()=>{
+  const { personalView } = require('../.build/app-core/personal')
+  await journal.setWanted('xihu',true)
+  const prefix = 'shanheyin:demo:v2:'
+  const active = storage.get(prefix + storage.get(prefix+'current'))
+  active.wishes.push({siteId:'old',name:'旧名',wantedAt:123})
+  const me = loadPage('me')
+  await me.onShow()
+  assert.equal(me.data.inactive[0].name,'旧名')
+  assert.equal(me.data.active.length,1)
+  await me.removeWish({currentTarget:{dataset:{id:'old'}}})
+  assert.equal(personalView(await journal.pull()).inactive.length,0)
+})
+
+test('切换指针失败或备用槽损坏时保留原收藏，重启后可重试',async()=>{
+  const { createJournal } = require('../.build/domain/journal')
+  const prefix = 'shanheyin:demo:v2:'
+  await journal.setWanted('xihu',true)
+  const restart = () => createJournal({read: wx.getStorageSync, write: wx.setStorageSync})
+  const write = wx.setStorageSync
+  wx.setStorageSync = (key,value) => {
+    if (key === prefix + 'current') throw Error('interrupted')
+    write(key,value)
+  }
+  await assert.rejects(journal.record('xihu',null), /interrupted/)
+  const original = await restart().pull()
+  assert.equal(original.visits.length,0)
+  assert.equal(original.wishes[0].siteId,'xihu')
+  wx.setStorageSync = key => write(key, {})
+  await assert.rejects(journal.record('xihu',null))
+  assert.deepEqual(await restart().pull(),original)
+  wx.setStorageSync = write
+  await journal.record('xihu',null)
+  await journal.record('xihu','2025-02')
+  const data = await restart().pull()
+  assert.equal(data.wishes.length,0)
+  assert.deepEqual(data.visits.map(v=>v.date),[null,'2025-02'])
+})
+
+test('原生选择器分别传递空、年、年月，不补造日期', () => {
+  let picker
+  global.Component = definition => {
+    picker = { ...definition.methods, data: definition.data }
+  }
+  require('../.build/components/visit-picker/index')
+  picker.setData = patch => Object.assign(picker.data, patch)
+  const received = []
+  picker.triggerEvent = (name, detail) => received.push([name, detail.value])
+  const first = Number(picker.data.ranges[0][1].slice(0,4))
+  for (const value of [[0,0],[2,0],[2,3]]) {
+    picker.changeColumn({ detail: { column: 0, value: value[0] } })
+    picker.choose({ detail: { value } })
+  }
+  assert.deepEqual(received,[['chosen',null],['chosen',String(first-1)],['chosen',(first-1)+'-03']])
+})
+
+test('从原生详情取消保存保留想去，第一次保存后清单和详情同时更新', async () => {
+  await journal.setWanted('xihu',true)
+  const site = loadPage('site')
+  site.onLoad({ id: 'xihu' })
+  await site.onShow()
+  const event = { detail: { value: null } }
+  const settle = () => new Promise(resolve => setImmediate(resolve))
+  assert.equal(site.data.site.wanted,true)
+  confirmed = false
+  site.chooseDate(event)
+  await settle()
+  assert.equal((await journal.pull()).wishes.length,1)
+  confirmed = true
+  site.chooseDate(event)
+  await settle()
+  assert.equal(site.data.site.count,1)
+  assert.equal(site.data.site.wanted,false)
+  assert.equal((await journal.pull()).wishes.length,0)
 })

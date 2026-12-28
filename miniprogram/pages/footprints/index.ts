@@ -1,16 +1,19 @@
-import { sampleVisits, summarize, timeline } from '../../domain/visits'
+import { deletionImpact, sampleVisits, summarize, timeline, Visit } from '../../domain/visits'
 import { journal, reportError } from '../../services/journal'
 
 Page({
-  data: { stats: summarize([]), entries: timeline([]), sample: false, failed: false },
+  data: { stats: summarize([]), visits: [] as Visit[], entries: timeline([]), sample: false, failed: false },
   async onShow() {
     try {
       const visits = this.data.sample ? sampleVisits : await journal.list()
-      this.setData({ entries: timeline(visits), stats: summarize(visits), failed: false })
+      this.setData({ visits, entries: timeline(visits), stats: summarize(visits), failed: false })
     } catch (error) {
       this.setData({ failed: true })
       reportError(error)
     }
+  },
+  onHide() {
+    if (this.data.sample) this.setData({ sample: false, visits: [], entries: [], stats: summarize([]) })
   },
   async toggleSample() {
     this.setData({ sample: !this.data.sample })
@@ -22,7 +25,7 @@ Page({
     if (this.data.sample || !entry) return
     wx.showModal({
       title: '删除这次到访？',
-      content: entry.date + ' · ' + entry.name + '\n删除后无法恢复。',
+      content: (entry.date || '日期不详') + ' · ' + entry.name + '\n' + deletionImpact(this.data.visits, entry.id),
       confirmText: '删除',
       confirmColor: '#ae4734',
       success: async result => {

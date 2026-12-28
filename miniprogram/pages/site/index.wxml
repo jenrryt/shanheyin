@@ -1,0 +1,17 @@
+<view wx:if="{{failed}}" class="empty">无法读取景区信息<button class="action" bindtap="onShow">重试</button></view>
+<view wx:elif="{{site}}">
+  <image class="photo" src="/assets/{{site.art}}.jpg" mode="aspectFill" />
+  <view class="body">
+    <view class="section">{{site.name}}<text class="grade">5A</text></view>
+    <view class="muted">{{site.province}} · {{site.city}}</view>
+    <view class="row">
+      <view wx:if="{{site.count}}" class="info">去过 {{site.count}} 次<view class="muted" wx:if="{{site.latest}}">最近到访 {{site.latest}}</view></view>
+      <button wx:else class="action" bindtap="toggleWish">{{site.wanted ? '★ 取消想去' : '☆ 想去'}}</button>
+      <visit-picker label="{{site.count ? '再记一次' : '我去过'}}" bindchosen="chooseDate" />
+    </view>
+    <view wx:if="{{site.count}}" class="panel">
+      <view class="row" bindtap="manage">管理到访记录 ›</view>
+      <view class="row" wx:for="{{site.records}}" wx:key="id">{{item.date || '日期不详'}}</view>
+    </view>
+  </view>
+</view>
