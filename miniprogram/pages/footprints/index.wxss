@@ -1,3 +1,7 @@
 .stats { display: flex; justify-content: space-around; text-align: center; font-size: 25rpx; color: #63786f; padding: 30rpx 0; margin-top: -24rpx; position: relative; }
 .stats text { display: block; color: #146152; font: bold 56rpx/1.4 Georgia, serif; }
 button.remove { background: transparent; color: #a64b39; width: auto; margin: 0; }
+.sample { font: 26rpx/2 sans-serif; color: #146152; }
+.year { margin: 28rpx 0 12rpx; color: #146152; font-weight: 600; }
+.month { text-align: center; color: #a64b39; width: 100rpx; }
+.visit { padding: 20rpx 0; background: #fffefa; border-radius: 18rpx; margin-bottom: 12rpx; }

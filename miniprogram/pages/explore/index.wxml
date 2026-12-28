@@ -4,15 +4,24 @@
     <view class="glass"></view>
     <input placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
   </view>
-  <view class="section">景区名录<text class="muted">示例 · {{results.length}} 处</text></view>
+  <view class="section">
+    <text>景区名录</text>
+    <view class="modes">
+      <view class="{{mapMode ? '' : 'active'}}" data-mode="list" bindtap="changeMode">列表</view>
+      <view class="{{mapMode ? 'active' : ''}}" data-mode="map" bindtap="changeMode">地图</view>
+    </view>
+  </view>
+  <map wx:if="{{mapMode && selected}}" class="map"
+    longitude="{{selected.longitude}}" latitude="{{selected.latitude}}" scale="{{results.length === 1 ? 10 : 5}}"
+    markers="{{markers}}" include-points="{{markers}}" bindmarkertap="selectMarker" bindcallouttap="selectMarker" />
   <view class="panel">
-    <view class="row" wx:for="{{results}}" wx:key="id">
+    <view class="row" wx:for="{{mapMode ? (selected ? [selected] : []) : results}}" wx:key="id">
       <image class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
       <view class="info">
         <view class="name">{{item.name}}</view>
         <view class="muted">{{item.province}} · {{item.city}}<text class="visited" wx:if="{{item.visited}}">已到访</text></view>
       </view>
-      <picker mode="date" start="1900-01-01" end="{{today}}" value="{{today}}" data-id="{{item.id}}" bindchange="chooseDate">
+      <picker mode="date" fields="month" start="1900-01" end="{{currentMonth}}" value="{{currentMonth}}" data-id="{{item.id}}" bindchange="chooseDate">
         <view class="action">{{item.visited ? '再记一次' : '记到访'}}</view>
       </picker>
     </view>

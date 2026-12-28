@@ -3,3 +3,7 @@
 .glass { width: 24rpx; height: 24rpx; border: 3rpx solid #507366; border-radius: 50%; margin-right: 26rpx; }
 .glass::after { content: ""; display: block; height: 14rpx; width: 3rpx; background: #507366; transform: translate(25rpx, 19rpx) rotate(-45deg); }
 .visited { margin-left: 14rpx; color: #ad4833; }
+.modes { display: flex; padding: 5rpx; background: #eaeae0; border-radius: 48rpx; font: 26rpx/2.1 sans-serif; }
+.modes view { padding: 0 30rpx; border-radius: 48rpx; }
+.active { color: #fff; background: #146152; }
+.map { width: 100%; height: 600rpx; border-radius: 24rpx; margin-bottom: 18rpx; }

@@ -7,21 +7,24 @@
       <view>到访次数<text>{{stats.visitCount}}</text></view>
       <view>点亮省份<text>{{stats.provinceCount}}</text></view>
     </view>
-    <view class="section">到访记录<text class="muted">按日期倒序</text></view>
-    <view class="panel">
-      <view wx:if="{{!entries.length}}" class="empty">
-        <view class="name">还没有足迹</view>
-        <view class="muted">从去过的第一处景区开始吧</view>
-        <button class="action primary" bindtap="explore">去记到访</button>
-      </view>
-      <view class="row" wx:for="{{entries}}" wx:key="id">
+    <view class="section">{{sample ? '足迹示例' : '到访记录'}}<text class="sample" bindtap="toggleSample">{{sample ? '返回我的足迹' : '查看示例'}}</text></view>
+    <view class="muted" wx:if="{{sample}}">示例数据，不计入你的足迹</view>
+    <view wx:if="{{!entries.length}}" class="empty panel">
+      <view class="name">还没有足迹</view>
+      <view class="muted">从去过的第一处景区开始吧</view>
+      <button class="action primary" bindtap="explore">去记到访</button>
+    </view>
+    <block wx:for="{{entries}}" wx:key="id">
+      <view wx:if="{{item.showYear}}" class="year">{{item.year}} 年</view>
+      <view class="row visit">
+        <view class="month">{{item.month}} 月</view>
         <image class="thumb" src="/assets/{{item.art}}.jpg" />
         <view class="info">
           <view class="name">{{item.name}}</view>
-          <view class="muted">{{item.date}}</view>
+          <view class="muted">{{item.location}}</view>
         </view>
-        <button class="action remove" bindtap="remove" data-id="{{item.id}}">删除</button>
+        <button wx:if="{{!sample}}" class="action remove" bindtap="remove" data-id="{{item.id}}">删除</button>
       </view>
-    </view>
+    </block>
   </block>
 </view>

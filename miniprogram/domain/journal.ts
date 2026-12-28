@@ -1,4 +1,4 @@
-import { addVisit, localDay, validDay, Visit } from './visits'
+import { addVisit, localMonth, validStoredDate, Visit } from './visits'
 
 export interface Journal {
   list(): Promise<Visit[]>
@@ -18,7 +18,7 @@ function read(storage: StorageAdapter): Visit[] {
   if (raw === '') return []
   if (!Array.isArray(raw) || !raw.every(v =>
     v && Number.isSafeInteger(v.id) && v.id > 0 && typeof v.siteId === 'string'
-    && typeof v.date === 'string' && validDay(v.date)
+    && typeof v.date === 'string' && validStoredDate(v.date)
   ) || new Set(raw.map(v => v.id)).size !== raw.length) {
     throw new Error('本机记录格式异常')
   }
@@ -30,7 +30,7 @@ export function createJournal(storage: StorageAdapter): Journal {
   return {
     async list() { return read(storage) },
     async record(siteId, date) {
-      storage.write(key, addVisit(read(storage), siteId, date, localDay(new Date())))
+      storage.write(key, addVisit(read(storage), siteId, date, localMonth(new Date())))
     },
     async remove(id) {
       storage.write(key, read(storage).filter(v => v.id !== id))

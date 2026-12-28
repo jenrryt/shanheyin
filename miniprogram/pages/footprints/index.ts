@@ -1,30 +1,25 @@
-import { sites } from '../../domain/catalog'
-import { summarize, Visit } from '../../domain/visits'
+import { sampleVisits, summarize, timeline } from '../../domain/visits'
 import { journal, reportError } from '../../services/journal'
 
-function entries(visits: Visit[]) {
-  return visits.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
-    .map(v => {
-      const site = sites.find(s => s.id === v.siteId)
-      return { ...v, name: site?.name ?? v.siteId, art: site?.art ?? 'peaks' }
-    })
-}
-
 Page({
-  data: { stats: summarize([]), entries: entries([]), failed: false },
+  data: { stats: summarize([]), entries: timeline([]), sample: false, failed: false },
   async onShow() {
     try {
-      const visits = await journal.list()
-      this.setData({ entries: entries(visits), stats: summarize(visits), failed: false })
+      const visits = this.data.sample ? sampleVisits : await journal.list()
+      this.setData({ entries: timeline(visits), stats: summarize(visits), failed: false })
     } catch (error) {
       this.setData({ failed: true })
       reportError(error)
     }
   },
+  async toggleSample() {
+    this.setData({ sample: !this.data.sample })
+    await this.onShow()
+  },
   explore() { wx.switchTab({ url: '/pages/explore/index' }) },
   remove(event: WechatMiniprogram.TouchEvent) {
     const entry = this.data.entries.find(v => v.id === Number(event.currentTarget.dataset.id))
-    if (!entry) return
+    if (this.data.sample || !entry) return
     wx.showModal({
       title: '删除这次到访？',
       content: entry.date + ' · ' + entry.name + '\n删除后无法恢复。',
