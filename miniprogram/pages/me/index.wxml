@@ -14,7 +14,7 @@
           <image class="thumb" src="/assets/{{item.art}}.jpg" />
           <view class="info">
             <view class="name">{{item.name}} ›</view>
-            <view class="muted">{{item.province}} · {{item.city}}</view>
+            <view class="muted">{{item.location}}</view>
           </view>
         </view>
         <button class="action cancel" data-id="{{item.id}}" bindtap="removeWish">取消想去</button>
@@ -33,5 +33,5 @@
       <view class="row muted" wx:if="{{privacy}}">想去清单和到访记录只保存在当前设备的小程序中。清理数据或换设备可能丢失记录。未启用云同步，不会自动分享。</view>
     </view>
   </block>
-  <view class="footer muted">山河拾印 · 本机演示版</view>
+  <view class="footer muted">山河拾印 · M1.1 本机版</view>
 </view>

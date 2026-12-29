@@ -3,12 +3,19 @@ const assert = require('node:assert/strict')
 const { addVisit, summarize, localMonth } = require('../.build/domain/visits')
 const { journal } = require('../.build/services/journal')
 const date = '2024-02'
-let storage, confirmed, toast
+let storage, confirmed, toast, url, returned, warned
 beforeEach(() => {
   storage = new Map()
   confirmed = true
   toast = ''
+  returned = 0
+  warned = false
   global.wx = {
+    navigateTo: o => { url = o.url },
+    navigateBack: o => { returned++; o?.success?.() },
+    setNavigationBarTitle() {},
+    enableAlertBeforeUnload() { warned = true },
+    disableAlertBeforeUnload(o) { warned = false; o?.complete?.() },
     getStorageSync: key => storage.has(key) ? structuredClone(storage.get(key)) : '',
     setStorageSync: (key, value) => storage.set(key, structuredClone(value)),
     showToast: ({ title }) => { toast = title },
@@ -53,7 +60,9 @@ test('异常存储不会被覆盖，写入失败会传给页面', async () => {
 function loadPage(name) {
   let page
   global.Page = options => { page = options }
-  require('../.build/pages/' + name + '/index')
+  const path = require.resolve('../.build/pages/' + name + '/index')
+  delete require.cache[path]
+  require(path)
   page.setData = data => Object.assign(page.data, data)
   return page
 }
@@ -69,7 +78,7 @@ test('搜索、取消、保存、切换足迹、倒序展示和确认删除', as
   assert.deepEqual(explore.data.folded, {安徽:false,浙江:true})
   explore.changeMode({ currentTarget: { dataset: { mode: 'map' } } })
   assert.equal(explore.data.mapMode, true)
-  assert.equal(explore.data.markers.length, 13)
+  assert.equal(explore.data.markers.length, 15)
   explore.selectMarker({ detail: { markerId: 2 } })
   assert.equal(explore.data.selected.id, 'xihu')
   explore.search({ detail: { value: ' 杭州 ' } })
@@ -80,13 +89,19 @@ test('搜索、取消、保存、切换足迹、倒序展示和确认删除', as
   const event = { currentTarget: { dataset: { id: 'xihu' } }, detail: { value: date } }
   // 模拟器在下一轮事件处理时读取异步弹窗回调的结果。
   const settle = () => new Promise(resolve => setImmediate(resolve))
+  explore.openVisit(event)
+  assert.equal(url,'/pages/visit/index?site=xihu')
+  const editor = loadPage('visit')
+  await editor.onLoad({site:'xihu'})
+  assert.equal(editor.data.valid,false)
+  editor.chooseDate(event)
   confirmed = false
-  explore.chooseDate(event)
-  await settle()
+  editor.cancel()
+  assert.equal(returned,0)
   assert.equal(storage.size, 0)
-  confirmed = true
-  explore.chooseDate(event)
-  await settle()
+  await Promise.all([editor.save(),editor.save()])
+  assert.equal(returned,1)
+  await explore.onShow()
   assert.equal(toast, '已记入足迹')
   assert.equal(explore.data.results[0].visited, true)
   await journal.record('huangshan', '2020-01')
@@ -210,15 +225,22 @@ test('从原生详情取消保存保留想去，第一次保存后清单和详�
   site.onLoad({ id: 'xihu' })
   await site.onShow()
   const event = { detail: { value: date } }
-  const settle = () => new Promise(resolve => setImmediate(resolve))
   assert.equal(site.data.site.wanted,true)
-  confirmed = false
-  site.chooseDate(event)
-  await settle()
+  site.openVisit({currentTarget:{dataset:{id:'xihu'}}})
+  assert.equal(url,'/pages/visit/index?site=xihu')
+  const editor = loadPage('visit')
+  await editor.onLoad({site:'xihu'})
+  editor.chooseDate(event)
+  assert.equal(warned,true)
+  editor.cancel()
+  assert.equal(warned,false)
+  assert.equal(returned,1)
   assert.equal((await journal.pull()).wishes.length,1)
-  confirmed = true
-  site.chooseDate(event)
-  await settle()
+  const retry=loadPage('visit')
+  await retry.onLoad({site:'xihu'})
+  retry.chooseDate(event)
+  await retry.save()
+  await site.onShow()
   assert.equal(site.data.site.count,1)
   assert.equal(site.data.site.wanted,false)
   assert.equal((await journal.pull()).wishes.length,0)
@@ -227,7 +249,7 @@ test('从原生详情取消保存保留想去，第一次保存后清单和详�
 test('探索和搜索结果按省归类', () => {
   const { byProvince, filterSites } = require('../.build/domain/catalog')
   const groups = byProvince(filterSites('',[]))
-  assert.equal(groups.length,10)
+  assert.equal(groups.length,11)
   assert.deepEqual(groups[0].items.map(s=>s.id),['huangshan','xidi'])
   assert.deepEqual(byProvince(filterSites('杭州',[])).map(g=>g.province),['浙江'])
 })
@@ -246,4 +268,66 @@ test('年月必填，拒绝时保留想去，删除首条记录仍保留原得�
   await journal.remove(3)
   await journal.record('xihu',date)
   assert.equal((await journal.list())[1].stampSince,4)
+})
+
+test('原生端实访地补选、跨年编辑、超限保留、写满重试和只读示例',async()=>{
+  const editor=loadPage('visit')
+  await editor.onLoad({site:'x'})
+  assert.deepEqual(editor.data.editor.choices,['A省','B省'])
+  editor.chooseDate({detail:{value:'2024-11'}})
+  editor.noteInput({detail:{value:'山'.repeat(501)}})
+  assert.equal(editor.data.excess,1)
+  await editor.save()
+  assert.equal((await journal.list()).length,0)
+  assert.equal(editor.data.draft.note.length,501)
+  editor.noteInput({detail:{value:'秋天的山谷'}})
+  const write=wx.setStorageSync
+  wx.setStorageSync=()=>{throw Error('quota')}
+  await editor.save()
+  assert.equal(editor.data.draft.note,'秋天的山谷')
+  assert.match(editor.data.error,/重试/)
+  const originalRequest = editor.command.requestId
+  wx.setStorageSync=write
+  await editor.save()
+  assert.equal(editor.command.requestId,originalRequest)
+  const list=loadPage('footprints')
+  await list.onShow()
+  assert.equal(list.data.stats.provinceCount,0)
+  const event = {currentTarget:{dataset:{visit:1}}}
+  list.edit(event)
+  assert.equal(url,'/pages/visit/index?visit=1')
+  const edit=loadPage('visit')
+  await edit.onLoad({visit:'1'})
+  assert.equal(edit.data.dirty,false)
+  assert.equal(edit.data.draft.note,'秋天的山谷')
+  edit.chooseProvince({currentTarget:{dataset:{province:'B省'}}})
+  edit.chooseDate({detail:{value:'2025-04'}})
+  await edit.save()
+  await list.onShow()
+  assert.deepEqual(list.data.stats,{siteCount:1,visitCount:1,provinceCount:1})
+  assert.equal(list.data.entries[0].location,'B省')
+  assert.equal(list.data.entries[0].year,'2025')
+  assert.equal(list.data.entries[0].id,1)
+  await list.toggleSample()
+  url=''
+  list.edit(event)
+  assert.equal(url,'')
+})
+
+test('原生端旧记录仅年时须补月份，取消不改原值',async()=>{
+  storage.set('shanheyin:visits:v1',[{id:8,siteId:'xihu',date:'2020'}])
+  const editor=loadPage('visit')
+  await editor.onLoad({visit:'8'})
+  assert.equal(editor.data.draft.date,'2020')
+  editor.noteInput({detail:{value:'旧游'}})
+  await editor.save()
+  assert.equal((await journal.get(8)).date,'2020')
+  editor.cancel()
+  assert.equal(storage.size,1)
+  const edit=loadPage('visit')
+  await edit.onLoad({visit:'8'})
+  edit.chooseDate({detail:{value:'2020-09'}})
+  await edit.save()
+  assert.equal((await journal.get(8)).date,'2020-09')
+  assert.equal(storage.get('shanheyin:visits:v1')[0].date,'2020')
 })

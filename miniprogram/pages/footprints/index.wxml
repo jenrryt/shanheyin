@@ -1,6 +1,6 @@
 <landscape title="我的足迹" caption="沿着时间，重温山河" />
 <view class="body">
-  <view class="panel empty" wx:if="{{failed}}">读取失败，请稍后重新进入足迹</view>
+  <view class="panel empty" wx:if="{{failed}}">读取失败，原数据未被覆盖。<button class="action primary" bindtap="onShow">重试</button></view>
   <block wx:else>
     <view class="panel stats">
       <view>到访景区<text>{{stats.siteCount}}</text></view>
@@ -16,14 +16,15 @@
     </view>
     <block wx:for="{{entries}}" wx:key="id">
       <view wx:if="{{item.showYear}}" class="year">{{item.yearLabel}}</view>
-      <view class="row visit">
+      <view class="row visit" data-visit="{{item.id}}" bindtap="edit">
         <view class="month">{{item.monthLabel}}</view>
         <image class="thumb" src="/assets/{{item.art}}.jpg" />
         <view class="info">
-          <view class="name">{{item.name}}</view>
+          <view class="name">{{item.name}}{{sample ? '' : ' ›'}}</view>
           <view class="muted">{{item.location}}</view>
+          <view class="muted note" wx:if="{{item.note}}">{{item.note}}</view>
         </view>
-        <button wx:if="{{!sample}}" class="action remove" bindtap="remove" data-id="{{item.id}}">删除</button>
+        <button wx:if="{{!sample}}" class="action remove" catchtap="remove" data-id="{{item.id}}">删除</button>
       </view>
     </block>
   </block>

@@ -43,10 +43,23 @@
           <select id="month" aria-label="到访月份"></select>
         </div>
       </div>
+      <div id="fields">
+        <label id="region">实际到访省份
+          <select aria-label="实际到访省份"></select>
+          <small>暂不确定时不点亮省份，之后可补选。</small>
+        </label>
+        <label for="note">随手记 <small id="remaining"></small></label>
+        <textarea id="note" placeholder="可选，写下这段旅途的回忆…"></textarea>
+      </div>
       <small id="hint"></small>
       <p id="error" role="alert" hidden></p>
       <div class="actions"><button type="button" id="cancel">取消</button><button type="button" id="confirm"></button></div>
     </div>
+  </dialog>
+  <dialog id="discard" aria-label="放弃修改">
+    <h2>放弃本次修改？</h2>
+    <p>尚未保存的年月、地区和随手记将丢失。</p>
+    <div class="actions"><button id="keep">继续填写</button><button class="danger">放弃修改</button></div>
   </dialog>
   <output role="status" hidden></output>
   <script>/* JS */</script>

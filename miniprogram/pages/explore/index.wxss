@@ -15,3 +15,5 @@
 .dual { display:flex; align-items:center; gap:10rpx; }
 button.wish { width:auto; font-size:25rpx; background:#fcf1dc; border-radius:40rpx; line-height:72rpx; padding:0 20rpx; }
 button.wish::after { border:none; }
+.dual button { width:126rpx; margin:0; padding:0; }
+button.wish[disabled] { color:#96a098; background:#eeefe9; }

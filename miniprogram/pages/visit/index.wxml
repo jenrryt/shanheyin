@@ -1,0 +1,35 @@
+<view class="body" wx:if="{{editor}}">
+  <view class="row heading">
+    <image class="thumb" src="/assets/{{editor.art}}.jpg" mode="aspectFill" />
+    <view class="info">
+      <view class="name">{{editor.name}}</view>
+      <view class="muted">{{editor.location}}</view>
+    </view>
+    <view class="seal">足迹</view>
+  </view>
+  <view class="panel">
+    <view class="row period">
+      <view>到访年月 <text class="required">必填</text></view>
+      <visit-picker label="{{draft.date.length === 7 ? draft.date : draft.date ? draft.date + ' 年 · 待补月' : '选择年月'}}" value="{{draft.date}}" bindchosen="chooseDate" />
+    </view>
+    <view class="region" wx:if="{{editor.choices.length > 1}}">
+      <view>实际到访省份</view>
+      <view class="choices">
+        <button class="action {{draft.province === item ? 'chosen' : ''}}" wx:for="{{editor.choices}}" wx:key="*this" data-province="{{item}}" bindtap="chooseProvince">{{item}}</button>
+        <button class="action {{!draft.province ? 'chosen' : ''}}" bindtap="chooseProvince">暂不确定</button>
+      </view>
+      <view class="muted">每次只点亮一个省份，暂不确定时可以稍后补选。</view>
+    </view>
+  </view>
+  <view class="panel writing">
+    <view class="line">随手记 <text class="muted {{excess ? 'error' : ''}}">{{excess ? '超出 ' + excess + ' 字' : '还可写 ' + remaining + ' 字'}}</text></view>
+    <textarea value="{{draft.note}}" maxlength="-1" disabled="{{busy}}" placeholder="可选，写下这段旅途的回忆…" cursor-spacing="40" bindinput="noteInput" />
+  </view>
+  <view class="muted tip">{{editor.id ? '保存修改会更新原记录，不会新增到访。' : '保存后将记入足迹，并自动移出想去清单。'}}仅保存在本机。</view>
+  <view class="error" wx:if="{{error || excess}}">{{error || '随手记最多 500 字，请缩短后保存。'}}</view>
+  <view class="bar">
+    <button class="action" disabled="{{busy}}" bindtap="cancel">取消</button>
+    <button class="action submit" disabled="{{!valid || !dirty || busy}}" loading="{{busy}}" bindtap="save">{{editor.id ? '保存修改' : '确认记录'}}</button>
+  </view>
+</view>
+<view wx:elif="{{error}}" class="empty">{{error}}<button class="action primary" bindtap="cancel">返回</button></view>

@@ -1,0 +1,82 @@
+// 检查真实 WXML 生成的节点、绑定和 WXSS 编译。wx 平台接口由内存替身提供。
+const mp = require('miniprogram-compiler')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const root = path.resolve('miniprogram')
+global.window = {}
+const template = new Function('global',mp.wxmlToJs(root))({})
+new Function('global',mp.wxssToJs(root))
+const store = new Map()
+global.wx = {
+  getStorageSync:k=>structuredClone(store.get(k) ?? ''),
+  setStorageSync:(k,v)=>store.set(k,structuredClone(v)),
+  enableAlertBeforeUnload(){}, disableAlertBeforeUnload(o){o?.complete?.()},
+  navigateBack(){}, setNavigationBarTitle(){}
+}
+const {journal} = require('../.build/services/journal')
+function mount(name) {
+  let page
+  global.Page = p=>{page=p}
+  const file = require.resolve('../.build/pages/'+name+'/index')
+  delete require.cache[file]
+  require(file)
+  page.setData = patch=>Object.assign(page.data,patch)
+  const render = template('pages/'+name+'/index.wxml')
+  function nodes() {
+    const result=[]
+    function walk(node){
+      if (typeof node==='string') return
+      result.push(node)
+      for (const [key,handler] of Object.entries(node.attr ?? {})) {
+        if (/^(bind|catch)/.test(key)) assert.equal(typeof page[handler],'function',name+' '+handler)
+      }
+      node.children?.forEach(walk)
+    }
+    walk(render(page.data))
+    return result
+  }
+  return { page, nodes, text:()=>JSON.stringify(nodes().map(n=>n.children?.filter(c=>typeof c==='string'))) }
+}
+;(async()=>{
+  const explore=mount('explore')
+  await explore.page.onShow()
+  assert.match(explore.text(),/西湖风景名胜区/)
+  assert.equal(explore.nodes().filter(n=>n.attr?.bindtap==='openVisit').length,15)
+  explore.page.changeMode({currentTarget:{dataset:{mode:'map'}}})
+  assert.equal(explore.nodes().find(n=>n.tag==='wx-map').attr.markers.length,15)
+  assert.equal(explore.nodes().filter(n=>n.attr?.bindtap==='openVisit').length,1)
+  const blank=mount('footprints')
+  await blank.page.onShow()
+  assert.match(blank.text(),/还没有足迹/)
+  await journal.setWanted('x',true)
+  const me=mount('me')
+  await me.page.onShow()
+  assert.match(me.text(),/联合景区 X/)
+  const edit=mount('visit')
+  await edit.page.onLoad({site:'x'})
+  const saveDisabled=()=>edit.nodes().find(n=>n.attr?.bindtap==='save').attr.disabled
+  assert.equal(saveDisabled(),true)
+  assert.match(edit.text(),/暂不确定/)
+  edit.page.chooseProvince({currentTarget:{dataset:{province:'B省'}}})
+  edit.page.chooseDate({detail:{value:'2024-04'}})
+  edit.page.noteInput({detail:{value:'春日踏青'}})
+  assert.equal(saveDisabled(),false)
+  assert.ok(edit.nodes().find(n=>n.tag==='wx-visit-picker').attr.value==='2024-04')
+  await edit.page.save()
+  await me.page.onShow()
+  assert.doesNotMatch(me.text(),/联合景区 X/)
+  const footprints=mount('footprints')
+  await footprints.page.onShow()
+  assert.match(footprints.text(),/春日踏青/)
+  assert.match(footprints.text(),/B省/)
+  assert.equal(footprints.nodes().find(n=>n.attr?.bindtap==='edit').attr['data-visit'],1)
+  const site=mount('site')
+  site.page.onLoad({id:'x'})
+  await site.page.onShow()
+  assert.match(site.text(),/春日踏青/)
+  assert.equal(site.nodes().find(n=>n.attr?.bindtap==='toggleWish').attr.disabled,true)
+  const single=mount('visit')
+  await single.page.onLoad({site:'xihu'})
+  assert.doesNotMatch(single.text(),/实际到访省份/)
+  console.log('微信模板编译及五页渲染通过，含事件绑定、地图卡片、表单和保存后的页面联动')
+})()

@@ -12,19 +12,8 @@ export async function changeWish(siteId: string, wanted: boolean, refresh: () =>
   } catch (error) { reportError(error) }
 }
 
-export function confirmVisit(site: { id: string, name: string }, date: string, refresh: () => void | Promise<void>) {
-  wx.showModal({
-    title: '记录到访',
-    content: date + ' · ' + site.name + '\n每次确认都会新增一条到访记录。',
-    confirmText: '确认记录',
-    confirmColor: '#146152',
-    success: async result => {
-      if (!result.confirm) return
-      try {
-        await journal.record(site.id, date)
-        await refresh()
-        wx.showToast({ title: '已记入足迹' })
-      } catch (error) { reportError(error) }
-    }
-  })
+export function openVisit(event: WechatMiniprogram.TouchEvent) {
+  const { id, visit } = event.currentTarget.dataset
+  const target = visit ? 'visit=' + Number(visit) : 'site=' + encodeURIComponent(id)
+  wx.navigateTo({ url: '/pages/visit/index?' + target })
 }

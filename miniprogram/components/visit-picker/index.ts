@@ -1,7 +1,7 @@
 import { localMonth, validMonth } from '../../domain/visits'
 
 Component({
-  properties: { label: String },
+  properties: { label: String, value: String },
   data: { current: localMonth(new Date()) },
   pageLifetimes: {
     show() { this.setData({ current: localMonth(new Date()) }) }

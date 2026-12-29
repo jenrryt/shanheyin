@@ -1,3 +1,4 @@
+import { openVisit } from '../../services/actions'
 import { deletionImpact, sampleVisits, summarize, timeline, Visit } from '../../domain/visits'
 import { journal, reportError } from '../../services/journal'
 
@@ -20,18 +21,21 @@ Page({
     await this.onShow()
   },
   explore() { wx.switchTab({ url: '/pages/explore/index' }) },
+  edit(event: WechatMiniprogram.TouchEvent) {
+    if (!this.data.sample) openVisit(event)
+  },
   remove(event: WechatMiniprogram.TouchEvent) {
     const entry = this.data.entries.find(v => v.id === Number(event.currentTarget.dataset.id))
     if (this.data.sample || !entry) return
     wx.showModal({
       title: '删除这次到访？',
-      content: (entry.date || '旧记录待补录') + ' · ' + entry.name + '\n' + deletionImpact(this.data.visits, entry.id),
+      content: entry.dateLabel + ' · ' + entry.name + '\n' + deletionImpact(this.data.visits, entry.id),
       confirmText: '删除',
       confirmColor: '#ae4734',
       success: async result => {
         if (!result.confirm) return
         try {
-          await journal.remove(entry.id)
+          await journal.remove(entry.id, entry.version ?? 1)
           await this.onShow()
         } catch (error) { reportError(error) }
       }

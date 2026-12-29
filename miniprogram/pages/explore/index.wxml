@@ -1,5 +1,9 @@
 <landscape title="探索山河" caption="选一处景，记一程路" />
 <view class="body">
+  <view wx:if="{{failed}}" class="panel empty">
+    无法读取本机记录，原数据未被覆盖。请检查存储空间或恢复备份。
+    <button class="action primary" bindtap="refresh">重新读取</button>
+  </view>
   <view class="search">
     <view class="glass"></view>
     <input value="{{keyword}}" placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
@@ -26,10 +30,10 @@
       <image data-id="{{item.id}}" bindtap="openSite" class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
       <view class="info" data-id="{{item.id}}" bindtap="openSite">
         <view class="name">{{item.name}} ›</view>
-        <view class="muted">{{item.province}} · {{item.city}}<text class="visited" wx:if="{{item.visited}}">去过 {{item.count}} 次</text></view>
+        <view class="muted">{{item.location}}<text class="visited" wx:if="{{item.visited}}">去过 {{item.count}} 次</text></view>
       </view>
       <view class="dual">
-        <visit-picker data-id="{{item.id}}" label="去过" bindchosen="chooseDate" />
+        <button class="action" data-id="{{item.id}}" bindtap="openVisit">去过</button>
         <button class="wish" disabled="{{item.visited}}" data-id="{{item.id}}" bindtap="toggleWish">{{item.wanted ? '已想去' : '想去'}}</button>
       </view>
     </view>

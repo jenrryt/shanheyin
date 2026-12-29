@@ -9,9 +9,10 @@ for (const name of fs.readdirSync(assets).filter(n => /\.jpg$/.test(n))) {
   images[name.slice(0, -4)] = fs.readFileSync(assets + name, 'base64')
 }
 const logo = fs.readFileSync('preview/logo.jpg', 'base64')
+const local = !process.argv.includes('--demo')
 const js = buildSync({
   entryPoints: ['preview/app.js'], bundle: true, write: false, target: 'es2020',
-  define: { SCENERY: JSON.stringify(images) }
+  define: { LOCAL_BUILD: String(local), SCENERY: JSON.stringify(images) }
 }).outputFiles[0].text
 const html = fs.readFileSync('preview/index.html', 'utf8')
   .replaceAll('LOGO_URL', 'data:image/jpeg;base64,' + logo)
@@ -19,7 +20,7 @@ const html = fs.readFileSync('preview/index.html', 'utf8')
   .replace('/* CSS */', () => fs.readFileSync('preview/theme.css', 'utf8'))
   .replace('/* JS */', () => js)
 fs.mkdirSync('.build', { recursive: true })
-fs.writeFileSync('.build/shanhe-shiyin.html', html)
+fs.writeFileSync(local ? '.build/shanhe-shiyin.html' : '.build/review.html', html)
 if (process.argv.includes('--serve')) {
   http.createServer((req, res) => {
     if (req.url.split('?')[0] !== '/') return res.writeHead(404).end()

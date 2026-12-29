@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/explore/index", "pages/footprints/index", "pages/me/index", "pages/site/index"],
+  "pages": ["pages/explore/index", "pages/footprints/index", "pages/me/index", "pages/site/index", "pages/visit/index"],
   "window": {
     "navigationBarTitleText": "山河拾印",
     "navigationBarBackgroundColor": "#f9f7f0",

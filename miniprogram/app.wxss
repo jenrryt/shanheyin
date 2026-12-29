@@ -12,3 +12,5 @@ button.action, .action { background: #e5efe8; color: #146152; font-size: 25rpx; 
 button.action::after { border: 0; }
 button.primary { background: #146152; color: white; margin-top: 30rpx; width: 250rpx; line-height: 82rpx; }
 .empty { padding: 64rpx 18rpx; text-align: center; }
+.info { min-width:0; }
+.note { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:6rpx; }

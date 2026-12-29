@@ -1,6 +1,6 @@
 import { byProvince, filterSites, sites, Status, statuses } from '../../domain/catalog'
 import { personalView } from '../../app-core/personal'
-import { changeWish, confirmVisit, openSite } from '../../services/actions'
+import { changeWish, openVisit, openSite } from '../../services/actions'
 import { journal, reportError } from '../../services/journal'
 
 function selection(keyword: string, visited: string[], wanted: string[], status: Status, selectedId = '', counts: Record<string,number> = {}) {
@@ -21,7 +21,7 @@ function selection(keyword: string, visited: string[], wanted: string[], status:
 
 Page({
   data: {
-    counts: {} as Record<string,number>,
+    failed: false, counts: {} as Record<string,number>,
     folded: {} as Record<string,boolean>,
     nationwide: [{latitude: 53.6,longitude: 73.4},{latitude: 3.5,longitude: 135.2}],
     statuses, status: '全部' as Status, mapMode: false, wanted: [] as string[],
@@ -36,8 +36,8 @@ Page({
       const { visited, wanted } = personalView(data)
       const counts: Record<string,number> = {}
       for (const v of data.visits) counts[v.siteId] = (counts[v.siteId] || 0) + 1
-      this.setData({ counts, visited, wanted, ...selection(this.data.keyword, visited, wanted, this.data.status, this.data.selected?.id, counts) })
-    } catch (error) { reportError(error) }
+      this.setData({ failed: false, counts, visited, wanted, ...selection(this.data.keyword, visited, wanted, this.data.status, this.data.selected?.id, counts) })
+    } catch (error) { this.setData({ failed: true }); reportError(error) }
   },
   clearKeyword() {
     this.setData({ keyword: '', ...selection('', this.data.visited, this.data.wanted, this.data.status, '', this.data.counts) })
@@ -69,8 +69,5 @@ Page({
     const site = this.data.results.find(s => s.id === event.currentTarget.dataset.id)
     if (site) return changeWish(site.id, !site.wanted, () => this.refresh())
   },
-  chooseDate(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const site = sites.find(s => s.id === event.currentTarget.dataset.id)
-    if (site) confirmVisit(site, event.detail.value, () => this.refresh())
-  }
+  openVisit
 })

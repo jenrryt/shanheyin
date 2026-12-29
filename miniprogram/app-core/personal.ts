@@ -1,10 +1,11 @@
-import { sites } from '../domain/catalog'
+import { sites, siteLocation } from '../domain/catalog'
 import type { PersonalData } from '../domain/journal'
 import { summarize, timeline } from '../domain/visits'
 
 export function personalView(data: PersonalData) {
   const ordered = data.wishes.slice().sort((a,b) => b.wantedAt - a.wantedAt)
   const active = ordered.flatMap(w => sites.filter(s => s.id === w.siteId))
+    .map(site => ({ ...site, location: siteLocation(site) }))
   const inactive = ordered.filter(w => !sites.some(s => s.id === w.siteId))
   return {
     active, inactive, wanted: active.map(s => s.id),
@@ -18,8 +19,8 @@ export function siteView(siteId: string, data: PersonalData) {
   if (!site) return null
   const records = timeline(data.visits.filter(v => v.siteId === siteId))
   return {
-    ...site, records, count: records.length,
-    latest: records.find(v => v.date)?.date ?? '',
+    ...site, location: siteLocation(site), records, count: records.length,
+    latest: records.find(v => v.date.length === 7)?.date ?? '',
     wanted: data.wishes.some(w => w.siteId === siteId)
   }
 }

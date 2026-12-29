@@ -1,10 +1,10 @@
 import { createJournal } from '../miniprogram/domain/journal'
 import { sites } from '../miniprogram/domain/catalog'
-import { sampleVisits } from '../miniprogram/domain/visits'
+import { sampleVisits, actualProvince } from '../miniprogram/domain/visits'
 import { zipSync, strToU8 } from 'fflate'
 
-// 交互评审专用。只使用 V4 独立命名空间，绝不访问微信身份、V3 手记或远程服务。
-const root = 'shanhe:review4:'
+// 浏览器本机版、模拟账号和已冻结的 V4 分开存储，不读微信身份或远程服务。
+export const root = LOCAL_BUILD ? 'shanhe:m11:' : 'shanhe:dev-demo:'
 const volatile = new Map()
 let store
 try {
@@ -18,6 +18,7 @@ export const accounts = { A:'旅行者甲', B:'旅行者乙' }
 export const token = id => store.getItem(root + id + ':generation') || '1'
 const key = id => root + id + ':' + token(id)
 export const activeId = () => {
+  if (LOCAL_BUILD) return 'local'
   const session = store.getItem(root + 'session')
   return Object.keys(accounts).find(id => key(id) === session)
 }
@@ -51,7 +52,7 @@ export function session(id) {
   const scope = key(id)
   function state() {
     if (!id || activeId() !== id || scope !== key(id)) throw Error('请重新登录')
-    return JSON.parse(store.getItem(scope))
+    return JSON.parse(store.getItem(scope) ?? '{}')
   }
   const field = k => k.split(':').pop()
   const journal = createJournal({
@@ -83,8 +84,8 @@ export function archive(owner,visits,wishes) {
     const site = sites.find(s=>s.id===v.siteId)
     const media = attachment(owner,v)
     if (media) files[media.file]=strToU8(media.svg)
-    return { id:v.id, siteId:v.siteId, name:site?.name, province:site?.province,
-      date:v.date, precision:'month', note:media?.note || '', photos:media?[media.file]:[] }
+    return { id:v.id, siteId:v.siteId, name:site?.name, province:actualProvince(v),
+      date:v.date, precision:'month', note:v.note ?? media?.note ?? '', photos:media?[media.file]:[] }
   })
   files['journal.json'] = strToU8(JSON.stringify({ product:'山河拾印 · 演示数据', wishes, visits:records },null,2))
   return new Blob([zipSync(files)], { type:'application/zip' })

@@ -7,6 +7,9 @@ export interface Site {
   latitude: number
   longitude: number
   label: string
+  aliases?: string[]
+  otherProvinces?: string[]
+  fixture?: boolean
 }
 
 // M1 示例名录。标识符保持稳定，显示名称可随正式名录更新。
@@ -23,23 +26,42 @@ export const sites: Site[] = [
   { id: 'potala', name: '布达拉宫景区', province: '西藏', city: '拉萨', art: 'palace', latitude: 29.66, longitude: 91.117, label: '布达拉宫' },
   { id: 'mingsha', name: '鸣沙山月牙泉景区', province: '甘肃', city: '敦煌', art: 'river', latitude: 40.09, longitude: 94.67, label: '月牙泉' },
   { id: 'wudalianchi', name: '五大连池风景区', province: '黑龙江', city: '黑河', art: 'lake', latitude: 48.72, longitude: 126.17, label: '五大连池' },
-  { id: 'nanshan', name: '南山文化旅游区', province: '海南', city: '三亚', art: 'lake', latitude: 18.3, longitude: 109.21, label: '南山' }
+  { id: 'nanshan', name: '南山文化旅游区', province: '海南', city: '三亚', art: 'lake', latitude: 18.3, longitude: 109.21, label: '南山' },
+  // PRD §08。坐标仅供联调，不代表真实景区。联合景区只分配一个 ID。
+  { id: 'x', name: '联合景区 X', province: 'A省', otherProvinces: ['B省'], city: '跨省样例', aliases: ['甲', '乙'], fixture: true, art: 'valley', latitude: 33.7, longitude: 109.3, label: '样例 X' },
+  { id: 'y', name: '单省景区 Y', province: 'A省', city: '单省样例', fixture: true, art: 'river', latitude: 34.5, longitude: 108.2, label: '样例 Y' }
 ]
+
+export const catalog = {
+  version: 'm1.1-demo',
+  get(id: string) { return sites.find(site => site.id === id) }
+}
+
+export function provincesOf(site: Site) {
+  return [site.province, ...(site.otherProvinces ?? [])]
+}
+
+export function siteLocation(site: Site) {
+  return provincesOf(site).join(' / ') + ' · ' + site.city
+}
 
 export type Status = '全部' | '想去' | '去过' | '未去'
 export const statuses: Status[] = ['全部', '去过', '想去', '未去']
 
 export function filterSites(keyword: string, visited: string[], wanted: string[] = [], status: Status = '全部') {
-  return sites.filter(s => [s.name, s.label, s.city, s.province].some(v => v.includes(keyword.trim())))
-    .map(s => ({ ...s, visited: visited.includes(s.id), wanted: wanted.includes(s.id) }))
+  const key = keyword.trim().toLowerCase().replace(/\s/g, '')
+  const matches = (value: string) => value.toLowerCase().replace(/\s/g, '').includes(key)
+  return sites.filter(s => [s.name, s.label, s.city, ...provincesOf(s), ...(s.aliases ?? [])].some(matches))
+    .map(s => ({ ...s, location: siteLocation(s), group: provincesOf(s).find(matches) || s.province,
+      visited: visited.includes(s.id), wanted: wanted.includes(s.id) }))
     .filter(s => status === '全部' || status === (s.visited ? '去过' : s.wanted ? '想去' : '未去'))
 }
 
 export function byProvince(results: ReturnType<typeof filterSites>) {
   const groups = new Map<string, typeof results>()
   for (const site of results) {
-    if (!groups.has(site.province)) groups.set(site.province, [])
-    groups.get(site.province)!.push(site)
+    if (!groups.has(site.group)) groups.set(site.group, [])
+    groups.get(site.group)!.push(site)
   }
   return Array.from(groups, ([province, items]) => ({ province, items }))
 }

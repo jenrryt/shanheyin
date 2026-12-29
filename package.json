@@ -10,7 +10,9 @@
     "build": "tsc",
     "test": "npm run build && node --test tests/*.test.cjs",
     "preview": "node preview/build.cjs --serve",
-    "build:preview": "node preview/build.cjs"
+    "build:preview": "node preview/build.cjs",
+    "test:native": "npm run build && node tests/native-render.cjs",
+    "test:browser": "npm run build:preview && node tests/browser-m11.cjs && node preview/build.cjs --demo && node tests/preview.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

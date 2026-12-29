@@ -1,5 +1,5 @@
 import { sites } from '../miniprogram/domain/catalog'
-import { summarize } from '../miniprogram/domain/visits'
+import { summarize, actualProvince } from '../miniprogram/domain/visits'
 import { china } from './map'
 import { accounts, activeId, archive, closeAccount, login, logout, session, temporary } from './demo'
 
@@ -119,7 +119,7 @@ export function profileUI(app) {
     function render() {
       const rows=app.visits.filter(v=>v.date.startsWith(range.value))
       const {siteCount,visitCount,provinceCount}=summarize(rows)
-      const regions=sites.filter(s=>rows.some(v=>v.siteId===s.id)).map(s=>s.province)
+      const regions=rows.map(actualProvince).filter(Boolean)
       const map=el('div','poster-map')
       map.innerHTML=china(regions)
       const metrics=el('div','metrics')
@@ -199,6 +199,14 @@ export function profileUI(app) {
       button('退出演示登录',()=>{logout();app.changeUser()},'wide'))
   }
   function render(root) {
+    if (LOCAL_BUILD) {
+      const panel=el('div','panel settings')
+      panel.append(row('star','想去清单',app.wishes.filter(w=>sites.some(s=>s.id===w.siteId)).length+' 处',app.wishList),
+        row('list','管理到访记录',app.visits.length+' 次',()=>{location.hash='footprints'}),
+        row('lock','隐私与存储','仅本机',()=>sheet('隐私与存储',temporary?'已禁用本地存储，关闭页面会丢失临时记录。':'当前记录仅保存在此浏览器，不与微信同步。清理浏览器数据会移除本机记录。')))
+      root.append(panel,el('small','edition','山河拾印 · M1.1 本机体验版'))
+      return
+    }
     const box=el('div','identity')
     const text=el('div','')
     text.append(el('h3','',accounts[app.id] || '游客模式'),el('small','',app.id?(temporary?'临时演示 · 刷新后重置':'本机演示 · 未接入微信'):'登录后查看个人内容'))

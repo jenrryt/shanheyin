@@ -1,5 +1,6 @@
-import { statuses, filterSites, byProvince } from '../miniprogram/domain/catalog'
-import { activeId, session, attachment, temporary } from './demo'
+import { statuses, filterSites, byProvince, siteLocation } from '../miniprogram/domain/catalog'
+import { formState, initEditor, saveCommand } from '../miniprogram/app-core/editor'
+import { activeId, session, attachment, temporary, root } from './demo'
 import { profileUI, element as node, button } from './profile'
 import { personalView, siteView } from '../miniprogram/app-core/personal'
 import { deletionImpact, localMonth, summarize, sampleVisits, timeline } from '../miniprogram/domain/visits'
@@ -40,6 +41,7 @@ if (temporary) warn('浏览器禁用了本地存储，刷新或关闭后会重�
 
 async function changeUser() {
   profile.reset()
+  $('#discard').close()
   dialog.close()
   detail.close()
   detail.replaceChildren()
@@ -117,14 +119,15 @@ function showSite(id) {
   photo.alt = ''
   const body = node('div','site-body')
   const title = node('h2','',site.name)
-  title.append(node('span','grade','5A'))
-  body.append(title,node('small','',site.province + ' · ' + site.city))
+  title.append(node('span','grade',site.fixture ? '样例' : '5A'))
+  body.append(title,node('small','',siteLocation(site)))
   const actions = node('div','actions')
   if (site.count) {
-    body.append(node('p','site-count','去过 ' + site.count + ' 次 · 最近到访 ' + site.latest))
+    body.append(node('p','site-count','去过 ' + site.count + ' 次' + (site.latest ? ' · 最近到访 ' + site.latest : '')))
     const records = node('div','site-history')
     for (const visit of site.records) {
-      records.append(node('p','',visit.date))
+      records.append(button(visit.dateLabel + ' · ' + visit.location + '　编辑 ›',()=>openDialog(site,visit),'history-edit'))
+      if (visit.note) records.append(node('p','memo',visit.note))
       const media = attachment(owner,visit)
       if (media) {
         const img = node('img','private-photo')
@@ -153,7 +156,7 @@ function item(site) {
   photo.alt = ''
   photo.src = image(site.art)
   const info = node('div', 'info')
-  const location = node('div', 'location', site.province + ' · ' + site.city)
+  const location = node('div', 'location', siteLocation(site))
   location.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>')
   info.append(node('h3', '', site.name), location)
   const more = node('button','card-main')
@@ -263,8 +266,11 @@ function footprints() {
     info.append(node('h3','',visit.name),node('div','location',visit.location))
     row.append(node('time','',visit.monthLabel),photo,info)
     if (!sample) {
+      if (visit.note) info.append(node('p','memo',visit.note))
+      const edit = button('编辑',()=>openDialog(visit,visit),'edit')
+      row.append(edit)
       const remove = node('button','remove','删除')
-      remove.onclick = () => openDialog(visit, visit.date, visit.id)
+      remove.onclick = () => openDialog(visit, visit, true)
       row.append(remove)
     }
     list.append(row)
@@ -286,7 +292,7 @@ function wishList() {
     thumb.src = image(site.art)
     thumb.alt = ''
     const text = node('div','')
-    text.append(node('h3','',site.name + ' ›'),node('small','',site.province + ' · ' + site.city))
+    text.append(node('h3','',site.name + ' ›'),node('small','',siteLocation(site)))
     button.append(thumb,text)
     button.onclick = () => showSite(site.id)
     row.append(button,wishAction(site,true))
@@ -347,6 +353,7 @@ function navigate() {
   sample = showingWishes = false
   profile.hide()
   page = Object.hasOwn(headings, hash) ? hash : 'explore'
+  $('#discard').close()
   dialog.close()
   detail.close()
   for (const tab of document.querySelectorAll('nav a')) {
@@ -362,25 +369,47 @@ function navigate() {
   window.scrollTo(0,0)
   refresh()
 }
-function setPeriod() {
+const note = $('#note')
+const province = $('#region select')
+let dirty = false
+function setupForm(editor) {
+  const { draft, choices } = editor
   const current = localMonth(new Date())
   const thisYear = Number(current.slice(0,4))
   year.replaceChildren(new Option('选择年份',''))
   for (let n = thisYear; n >= 1900; n--) year.add(new Option(n + ' 年', n))
+  year.value = draft.date.slice(0,4)
   function months(selected) {
     const max = Number(year.value) === thisYear ? Number(current.slice(5)) : 12
     month.disabled = !year.value
     month.replaceChildren(new Option('选择月份',''))
     for (let n = 1; n <= max; n++) month.add(new Option(n + ' 月', String(n).padStart(2, '0')))
-    month.selectedIndex = selected <= max ? selected : 0
-    month.onchange = () => { confirm.disabled = needsReload || !year.value || !month.value }
-    month.onchange()
+    month.value = Number(selected) <= max ? selected : ''
   }
-  year.onchange = () => months(Number(month.value))
-  months(0)
+  months(draft.date.slice(5))
+  $('#region').hidden = choices.length <= 1
+  province.replaceChildren(new Option('暂不确定',''), ...choices.map(p=>new Option(p,p)))
+  province.value = draft.province || ''
+  note.value = draft.note
+  const read = () => ({
+    date: year.value + (month.value ? '-' + month.value : ''),
+    province: choices.length > 1 ? province.value || null : draft.province,
+    note: note.value
+  })
+  function update() {
+    const state = formState(read(), draft)
+    dirty = state.dirty
+    confirm.disabled = needsReload || !state.valid || !dirty
+    $('#remaining').textContent = state.excess ? '超出 ' + state.excess + ' 字，请缩短' : '还可写 ' + state.remaining + ' 字'
+    $('#remaining').classList.toggle('failure',Boolean(state.excess))
+  }
+  year.onchange = () => { months(month.value); update() }
+  month.onchange = province.onchange = note.oninput = update
+  update()
+  return { read, update }
 }
 
-function openDialog(site, period, id) {
+function openDialog(site, visit, deleting = false) {
   if (!owner) {
     const inDetail = detail.open
     return profile.signIn(() => {
@@ -388,57 +417,85 @@ function openDialog(site, period, id) {
       openDialog(site)
     })
   }
-  const deleting = id !== undefined
   let version = journal.revision()
+  let command
+  const editor = initEditor(visit?.siteId ?? site.id, visit)
+  const error = $('#error')
+  dirty = needsReload = false
   confirm.disabled = false
-  $('#question').textContent = deleting ? '删除这次到访？' : '记录到访'
-  $('#detail').textContent = site.name + (deleting ? ' · ' + (period || '旧记录') : '')
-  $('#period').hidden = deleting
-  needsReload = false
-  if (!deleting) setPeriod()
-  $('#hint').textContent = deleting ? deletionImpact(visits,id) : '年份和月份均必填。保存后将自动移出想去清单。'
-  $('#error').hidden = true
-  confirm.textContent = deleting ? '删除' : '确认记录'
+  $('#question').textContent = deleting ? '删除这次到访？' : visit ? '编辑到访' : '记录到访'
+  $('#detail').textContent = editor.name + ' · ' + (deleting ? visit.dateLabel : editor.location)
+  $('#period').hidden = $('#fields').hidden = deleting
+  const form = deleting ? null : setupForm(editor)
+  $('#hint').textContent = deleting ? deletionImpact(visits,visit.id) : visit
+    ? '保存修改将更新原记录，不增加到访次数。' : '年份和月份均必填。保存后将自动移出想去清单。'
+  error.hidden = true
+  confirm.textContent = deleting ? '删除' : visit ? '保存修改' : '确认记录'
   confirm.classList.toggle('danger', deleting)
   confirm.onclick = async () => {
     confirm.disabled = true
     try {
       if (!deleting && (profile.conflict() || journal.revision() !== version)) {
         needsReload = true
-        const error = $('#error')
         error.hidden = false
-        error.replaceChildren('版本冲突，未保存。已保留本次年月。',button('重新加载',async()=>{
+        error.replaceChildren('版本冲突，未保存。已保留本次输入。',button('重新加载',async()=>{
           if (!await refresh()) return
+          const latest = visits.find(v=>v.id === visit?.id)
+          if (visit && (!latest || (latest.version ?? 1) !== editor.version)) {
+            error.textContent = '原记录已变更，请复制随手记并重新打开。'
+            return
+          }
           needsReload = false
           version = journal.revision()
           error.hidden = true
-          confirm.disabled = !year.value || !month.value
+          form.update()
         }))
         return
       }
-      if (deleting) await journal.remove(id)
-      else await journal.record(site.id, year.value + '-' + month.value)
+      if (deleting) await journal.remove(visit.id,editor.version)
+      else {
+        command = saveCommand(editor,form.read(),command)
+        await journal.execute(command)
+      }
+      dirty = false
       dialog.close()
       await refresh()
-      notify(deleting ? '已删除这次到访' : '已记入足迹')
+      notify(deleting ? '已删除这次到访' : visit ? '已更新到访' : '已记入足迹')
     } catch {
-      $('#error').hidden = false
-      $('#error').textContent = '操作失败，请检查年月与浏览器存储权限。'
-    } finally { confirm.disabled = needsReload }
+      error.hidden = false
+      error.textContent = '无法确认操作，请检查本机空间或重新读取记录。'
+      if (form) form.update()
+      else confirm.disabled = false
+    }
   }
   dialog.showModal()
 }
-$('#cancel').onclick = () => dialog.close()
+
+function discard() {
+  if (dirty) $('#discard').showModal()
+  else dialog.close()
+}
+$('#keep').onclick = () => $('#discard').close()
+$('#discard .danger').onclick = () => {
+  dirty = false
+  $('#discard').close()
+  dialog.close()
+}
+dialog.oncancel = event => { event.preventDefault(); discard() }
+$('#cancel').onclick = discard
+window.addEventListener('beforeunload',event=>{
+  if (dialog.open && dirty) { event.preventDefault(); event.returnValue = '' }
+})
 query.oninput = () => {
   mapState.view = null
   if (query.value.trim()) {
-    for (const site of filterSites(query.value,[])) folded.delete(site.province)
+    for (const site of filterSites(query.value,[])) folded.delete(site.group)
   }
   draw()
 }
 window.addEventListener('hashchange', navigate)
 window.addEventListener('storage', event => {
-  if (event.key === null || event.key === 'shanhe:review4:session' || activeId() !== owner) changeUser()
-  else if (event.key.startsWith('shanhe:review4:')) refresh()
+  if (event.key === null || event.key === root + 'session' || activeId() !== owner) changeUser()
+  else if (event.key.startsWith(root)) refresh()
 })
 navigate()

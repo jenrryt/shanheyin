@@ -325,3 +325,23 @@ output { pointer-events:none; z-index:4; text-align:center; width:max-content; m
 @media(max-width:740px) {
   .map { scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom)) }
 }
+
+/* M1.1 到访编辑 */
+#visit { width:min(430px,93%); max-height:90dvh; padding:24px }
+#visit label { display:block; font-size:14px; margin-bottom:8px }
+#visit select { min-width:0 }
+#region select { display:block; width:100%; margin:6px 0 }
+#region small { display:block; margin-bottom:16px; font-size:13px }
+#remaining { float:right; font-size:13px; margin:0 }
+#note { width:100%; resize:vertical; border-radius:12px; height:110px; border:1px solid #c5d9cd; font:inherit; padding:12px; color:var(--ink); outline-color:var(--green) }
+#hint { display:block; margin-top:5px; font-size:13px }
+.history-edit,.history-edit:hover { background:none; color:var(--green); border-radius:0; border-bottom:1px solid var(--line); padding:9px 0; font-size:14px; text-align:left; width:100% }
+.memo { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; color:#62756b }
+.entry .info { min-width:0 }
+.entry .memo { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:4px }
+@media(max-width:740px) {
+  .entry .edit { padding:7px 6px; font-size:13px; background:none; color:var(--green) }
+  .timeline .entry { gap:6px }
+  .entry .memo { font-size:12px }
+  #visit { padding:20px }
+}

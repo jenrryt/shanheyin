@@ -1,5 +1,5 @@
 import { siteView } from '../../app-core/personal'
-import { changeWish, confirmVisit } from '../../services/actions'
+import { changeWish, openVisit } from '../../services/actions'
 import { journal, reportError } from '../../services/journal'
 
 Page({
@@ -15,8 +15,6 @@ Page({
     const { site } = this.data
     if (site) return changeWish(site.id, !site.wanted, () => this.onShow())
   },
-  chooseDate(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    if (this.data.site) confirmVisit(this.data.site, event.detail.value, () => this.onShow())
-  },
+  openVisit,
   manage() { wx.switchTab({ url: '/pages/footprints/index' }) }
 })
