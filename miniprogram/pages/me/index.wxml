@@ -6,7 +6,7 @@
     <view class="panel">
       <view class="empty" wx:if="{{!active.length}}">
         <view class="name">想去哪里走走？</view>
-        <view class="muted">在探索页点「☆ 想去」，就能把景区留在这里。</view>
+        <view class="muted">在探索页点「想去」，就能把景区留在这里。</view>
         <button class="action primary" bindtap="explore">去探索</button>
       </view>
       <view class="row" wx:for="{{active}}" wx:key="id">

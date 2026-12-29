@@ -25,7 +25,7 @@ Page({
     if (this.data.sample || !entry) return
     wx.showModal({
       title: '删除这次到访？',
-      content: (entry.date || '日期不详') + ' · ' + entry.name + '\n' + deletionImpact(this.data.visits, entry.id),
+      content: (entry.date || '旧记录待补录') + ' · ' + entry.name + '\n' + deletionImpact(this.data.visits, entry.id),
       confirmText: '删除',
       confirmColor: '#ae4734',
       success: async result => {

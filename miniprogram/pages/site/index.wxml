@@ -6,12 +6,13 @@
     <view class="muted">{{site.province}} · {{site.city}}</view>
     <view class="row">
       <view wx:if="{{site.count}}" class="info">去过 {{site.count}} 次<view class="muted" wx:if="{{site.latest}}">最近到访 {{site.latest}}</view></view>
-      <button wx:else class="action" bindtap="toggleWish">{{site.wanted ? '★ 取消想去' : '☆ 想去'}}</button>
-      <visit-picker label="{{site.count ? '再记一次' : '我去过'}}" bindchosen="chooseDate" />
+
+      <visit-picker label="去过" bindchosen="chooseDate" />
+      <button class="action" disabled="{{site.count > 0}}" bindtap="toggleWish">{{site.wanted ? '已想去' : '想去'}}</button>
     </view>
     <view wx:if="{{site.count}}" class="panel">
       <view class="row" bindtap="manage">管理到访记录 ›</view>
-      <view class="row" wx:for="{{site.records}}" wx:key="id">{{item.date || '日期不详'}}</view>
+      <view class="row" wx:for="{{site.records}}" wx:key="id">{{item.date || '旧记录待补录'}}</view>
     </view>
   </view>
 </view>

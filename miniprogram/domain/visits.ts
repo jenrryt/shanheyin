@@ -3,7 +3,8 @@ import { sites } from './catalog'
 export interface Visit {
   id: number
   siteId: string
-  // 新记录允许日期未知、年或年月。旧版本带日的原值在读写时保留。
+  // 新写入只接受年月。兼容读取未补录的旧版数据。
+  stampSince?: number
   date: string | null
 }
 
@@ -12,8 +13,8 @@ export function localMonth(now: Date): string {
   return beijing.getUTCFullYear() + '-' + String(beijing.getUTCMonth() + 1).padStart(2, '0')
 }
 
-function validMonth(value: string): boolean {
-  return /^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/.test(value)
+export function validMonth(value: string): boolean {
+  return typeof value === 'string' && /^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/.test(value)
 }
 
 export function validStoredDate(value: string): boolean {
@@ -23,13 +24,14 @@ export function validStoredDate(value: string): boolean {
   return day > 0 && day <= new Date(year, month, 0).getDate()
 }
 
-export function addVisit(current: Visit[], siteId: string, date: string | null, currentMonth: string, nextId?: number): Visit[] {
+export function addVisit(current: Visit[], siteId: string, date: string, currentMonth: string, nextId?: number): Visit[] {
   if (!sites.some(site => site.id === siteId) ||
-    (date !== null && (!validStoredDate(date) || date.length > 7 || date > currentMonth))) {
+    typeof date !== 'string' || !validMonth(date) || date > currentMonth) {
     throw new Error('请检查景区和到访年月')
   }
   const id = nextId ?? current.reduce((max, item) => Math.max(max, item.id), 0) + 1
-  return [...current, { id, siteId, date }]
+  const first = current.find(v => v.siteId === siteId)
+  return [...current, { id, siteId, date, stampSince: first?.stampSince ?? first?.id ?? id }]
 }
 
 export function summarize(visits: Visit[]) {
@@ -58,8 +60,8 @@ export function timeline(visits: Visit[]) {
     const year = v.date.slice(0, 4)
     return {
       ...v, year, month: v.date.slice(5),
-      yearLabel: year ? year + ' 年' : '日期未知',
-      monthLabel: v.date.slice(5) ? v.date.slice(5) + ' 月' : (year ? '仅年份' : '不详'),
+      yearLabel: year ? year + ' 年' : '旧记录',
+      monthLabel: v.date.slice(5) ? v.date.slice(5) + ' 月' : '待补录',
       showYear: i === 0 || sorted[i - 1].date.slice(0, 4) !== year,
       name: site?.name ?? '历史景区', art: site?.art ?? 'peaks',
       location: site ? site.province + ' · ' + site.city : '已从名录移除'

@@ -1,94 +1,117 @@
 import shapes from './geography.json'
 
-// Natural Earth 1:50m，等距圆柱投影，范围为东经 90–135°、北纬 18–50°。
-const project = (lng, lat) => [(lng - 90) * 84, (50 - lat) * 100]
-const cities = [
-  ['西安',108.94,34.34], ['重庆',106.55,29.56],
-  ['济南',117.12,36.65], ['郑州',113.62,34.75], ['长沙',112.94,28.23],
-  ['成都',104.07,30.67], ['昆明',102.71,25.05],
-  ['太原',112.55,37.87], ['广州',113.27,23.13]
-]
-const base = `<svg viewBox="0 0 3780 3200" xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd">
-  <path fill="#f4f0dd" stroke="#8ebcae" stroke-width="3" d="${shapes.land}"/>
-  <path stroke="#a4cfc4" fill="none" stroke-width="4" d="${shapes.rivers}"/>
-  <path fill="#a4cfc4" d="${shapes.lakes}"/>
-</svg>`
+// 评审示意图。与 geography.json 同一 Albers 投影，保留全国范围和境界线。
+const radians = d => d * Math.PI / 180
+const n = (Math.sin(radians(25)) + Math.sin(radians(47))) / 2
+const c = Math.cos(radians(25)) ** 2 + 2 * n * Math.sin(radians(25))
+function project({ longitude, latitude }) {
+  const radius = Math.sqrt(c - 2 * n * Math.sin(radians(latitude))) / n * 5730
+  const angle = n * radians(longitude - 105)
+  return [radius * Math.sin(angle) + 2630, radius * Math.cos(angle) - 5740]
+}
+const W = 4900, H = 5500
+export function china(provinces = null) {
+  const paths = Object.entries(shapes).map(([name, path]) => {
+    const border = name === '境界线'
+    const lit = provinces?.some(p => name.startsWith(p))
+    const color = border ? 'none' : lit ? '#188575' : provinces ? '#d5ded8' : '#f8f6e7'
+    return `<path fill="${color}" fill-rule="evenodd" stroke="${border ? '#648b86' : provinces ? '#fffef9' : '#abc5ad'}" stroke-width="${border ? 12 : 7}" d="${path}"/>`
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2630 5740 ${W} ${H}" aria-label="全国省级示意图">${paths.join('')}</svg>`
+}
 
-export function showMap(parent, results, selectedId, onSelect) {
+export function showMap(parent, results, selectedId, onSelect, state) {
   const frame = document.createElement('div')
   frame.className = 'map'
   frame.innerHTML = `<div class="viewport">
-    <div class="world">${base}</div>
+    <div class="world">${china()}</div>
     <div class="controls">
-      <button aria-label="放大">＋</button><button aria-label="缩小">−</button><button aria-label="复位">⌖</button>
+      <button aria-label="放大">＋</button><button aria-label="缩小">−</button><button aria-label="全国视野">全国</button>
     </div>
-    <small>景区示意 · Natural Earth</small>
+    <small>交互示意 · 天地图数据</small>
   </div><div class="selection"></div>`
   parent.append(frame)
   const viewport = frame.querySelector('.viewport')
   const world = frame.querySelector('.world')
   const selected = frame.querySelector('.selection')
-  const pins = []
-  function place(element, lng, lat) {
-    const [x,y] = project(lng,lat)
-    element.style.left = x / 3780 * 100 + '%'
-    element.style.top = y / 3200 * 100 + '%'
-    world.append(element)
-  }
-  for (const [name,lng,lat] of cities) {
-    const label = document.createElement('span')
-    label.textContent = name
-    place(label,lng,lat)
-  }
+  const [plus,minus,home] = frame.querySelectorAll('.controls button')
+  let active = results.find(s => s.id === selectedId) || results[0]
+  let zoom = state.view?.zoom ?? 1, center = state.view?.center ?? [W/2,H/2], drag
+  const scale = () => Math.min(viewport.clientWidth / W, viewport.clientHeight / H) * zoom
+  const points = results.map(site => ({ site, xy: project(site) }))
   function select(site) {
-    pins.forEach(pin => pin.setAttribute('aria-pressed', String(pin.dataset.site === site.id)))
+    frame.classList.remove('collapsed')
+    selected.hidden = false
+    active = site
     selected.replaceChildren(onSelect(site))
   }
-  for (const site of results) {
-    const pin = document.createElement('button')
-    pin.className = 'pin' + (site.visited ? ' seen' : '')
-    pin.dataset.site = site.id
-    pin.setAttribute('aria-label',site.name)
-    const tag = document.createElement('b')
-    tag.textContent = site.label
-    pin.append(tag)
-    pin.onclick = () => select(site)
-    pins.push(pin)
-    place(pin,site.longitude,site.latitude)
+  function markers(ratio) {
+    world.querySelectorAll('button').forEach(b => b.remove())
+    const groups = []
+    for (const {site,xy} of points) {
+      const [x,y] = xy
+      const group = groups.find(g => Math.hypot(g.x-x,g.y-y)*ratio < 33)
+      if (group) group.sites.push(site)
+      else groups.push({ x, y, sites:[site] })
+    }
+    for (const {x,y,sites} of groups) {
+      const pin = document.createElement('button')
+      const first = sites[0]
+      pin.style.left = x / W * 100 + '%'
+      pin.style.top = y / H * 100 + '%'
+      pin.setAttribute('aria-label',sites.map(s=>s.name).join('、'))
+      pin.setAttribute('aria-pressed',String(sites.includes(active)))
+      if (sites.length > 1) {
+        pin.className = 'cluster'
+        pin.textContent = sites.length
+        pin.onclick = () => {
+          if (zoom < 16) {
+            center = [x,y]
+            zoom = Math.min(16,zoom*2.4)
+            position()
+          } else {
+            frame.classList.remove('collapsed')
+            selected.hidden = false
+            selected.replaceChildren(...sites.map(s => {
+              const option = document.createElement('button')
+              option.textContent = s.name
+              option.onclick = () => select(s)
+              return option
+            }))
+          }
+        }
+      } else {
+        pin.className = 'pin' + (first.visited ? ' seen' : first.wanted ? ' wanted' : '')
+        pin.dataset.site = first.id
+        if (active === first || zoom >= 5) {
+          const tag = document.createElement('b')
+          tag.textContent = first.label
+          pin.append(tag)
+        }
+        pin.onclick = () => { select(first); markers(ratio) }
+      }
+      world.append(pin)
+    }
   }
-  const initial = results.find(s => s.id === selectedId) || results[0]
-  select(initial)
-  let zoom, center, drag
-  function reset() {
-    zoom = results.length === 1 ? 2 : 1
-    center = results.length === 1 ? project(initial.longitude,initial.latitude) : project(112,33.8)
-    position()
-  }
-  function scale() {
-    return Math.min(viewport.clientWidth / 2110, viewport.clientHeight / 1670) * zoom
-  }
-  function position() {
+  function position(repaint = true) {
     const ratio = scale()
     const w = viewport.clientWidth, h = viewport.clientHeight
-    const width = 3780 * ratio, height = 3200 * ratio
-    const limit = (v,min,max) => Math.max(min, Math.min(max,v))
+    const width = W * ratio, height = H * ratio
+    const offset = (size,span,focus) => size >= span ? (size-span)/2 :
+      Math.max(size-span, Math.min(0,size/2 - focus*ratio))
     world.style.width = width + 'px'
     world.style.height = height + 'px'
-    world.style.left = limit(w/2 - center[0]*ratio,w-width,0) + 'px'
-    world.style.top = limit(h/2 - center[1]*ratio,h-height,0) + 'px'
-    center = [(w/2 - parseFloat(world.style.left))/ratio,(h/2 - parseFloat(world.style.top))/ratio]
-    plus.disabled = zoom >= 4
+    world.style.left = offset(w,width,center[0]) + 'px'
+    world.style.top = offset(h,height,center[1]) + 'px'
+    if (ratio) center = [(w/2 - parseFloat(world.style.left))/ratio,(h/2 - parseFloat(world.style.top))/ratio]
+    state.view = { zoom, center }
+    plus.disabled = zoom >= 16
     minus.disabled = zoom <= 1
+    if (repaint) markers(ratio)
   }
-  const [plus,minus,home] = frame.querySelectorAll('.controls button')
-  plus.onclick = () => {
-    const pin = results.find((s,i) => pins[i].getAttribute('aria-pressed') === 'true')
-    if (zoom === 1 && pin) center = project(pin.longitude,pin.latitude)
-    zoom = Math.min(4, zoom * 1.5)
-    position()
-  }
-  minus.onclick = () => { zoom = Math.max(1,zoom/1.5); position() }
-  home.onclick = reset
+  plus.onclick = () => { if (zoom === 1) center = project(active); zoom = Math.min(16, zoom*1.6); position() }
+  minus.onclick = () => { zoom = Math.max(1,zoom/1.6); position() }
+  home.onclick = () => { zoom = 1; position() }
   viewport.onpointerdown = e => {
     if (e.target.closest('button')) return
     viewport.setPointerCapture(e.pointerId)
@@ -97,11 +120,18 @@ export function showMap(parent, results, selectedId, onSelect) {
   viewport.onpointermove = e => {
     if (!drag || !viewport.hasPointerCapture(e.pointerId)) return
     center = [drag.center[0] + (drag.x-e.clientX)/scale(), drag.center[1] + (drag.y-e.clientY)/scale()]
-    position()
+    position(false)
+  }
+  viewport.onpointerup = e => {
+    if (drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y) < 4) {
+      selected.hidden = true
+      frame.classList.add('collapsed')
+    }
   }
   viewport.onlostpointercapture = () => { drag = null }
-  reset()
-  const observer = new ResizeObserver(position)
+  select(active)
+  position()
+  const observer = new ResizeObserver(() => position())
   observer.observe(viewport)
   return () => observer.disconnect()
 }

@@ -15,7 +15,7 @@ const js = buildSync({
 }).outputFiles[0].text
 const html = fs.readFileSync('preview/index.html', 'utf8')
   .replaceAll('LOGO_URL', 'data:image/jpeg;base64,' + logo)
-  .replace('</head>', () => '<!-- Natural Earth, via sane-topojson\n' + fs.readFileSync('preview/atlas-license.txt', 'utf8') + '--></head>')
+  .replace('</head>', () => '<!-- 山河拾印 · 地图说明\n' + fs.readFileSync('preview/atlas-license.txt', 'utf8') + '\n' + fs.readFileSync('node_modules/fflate/LICENSE', 'utf8') + '--></head>')
   .replace('/* CSS */', () => fs.readFileSync('preview/theme.css', 'utf8'))
   .replace('/* JS */', () => js)
 fs.mkdirSync('.build', { recursive: true })

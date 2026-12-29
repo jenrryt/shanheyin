@@ -1,1 +1,1 @@
-<picker mode="multiSelector" range="{{ranges}}" value="{{indices}}" bindcolumnchange="changeColumn" bindcancel="reset" bindchange="choose"><view class="record">{{label}}</view></picker>
+<picker mode="date" fields="month" start="1900-01" end="{{current}}" value="{{current}}" bindchange="choose"><view class="record">{{label}}</view></picker>

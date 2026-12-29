@@ -19,7 +19,7 @@ beforeEach(() => {
 test('年月按北京时间，拒绝精确到日、非法年月、未来月份和未知景区', () => {
   assert.equal(localMonth(new Date('2024-02-29T15:59:59Z')), date)
   assert.equal(localMonth(new Date('2024-02-29T16:00:00Z')), '2024-03')
-  for (const bad of ['2024-02-29', '2024-13', '2024-00', '2024-03', '2024-2', '1899-12']) {
+  for (const bad of [null,undefined,'','2024','2024-','2024-02-29', '2024-13', '2024-00', '2024-03', '2024-2', '1899-12']) {
     assert.throws(() => addVisit([], 'xihu', bad, date))
   }
   assert.throws(() => addVisit([], 'unknown', date, date))
@@ -62,14 +62,20 @@ test('搜索、取消、保存、切换足迹、倒序展示和确认删除', as
   const explore = loadPage('explore')
   const footprints = loadPage('footprints')
   await explore.onShow()
+  const toggle = name => explore.toggleProvince({currentTarget:{dataset:{name}}})
+  toggle('安徽')
+  toggle('浙江')
+  toggle('安徽')
+  assert.deepEqual(explore.data.folded, {安徽:false,浙江:true})
   explore.changeMode({ currentTarget: { dataset: { mode: 'map' } } })
   assert.equal(explore.data.mapMode, true)
-  assert.equal(explore.data.markers.length, 5)
+  assert.equal(explore.data.markers.length, 13)
   explore.selectMarker({ detail: { markerId: 2 } })
   assert.equal(explore.data.selected.id, 'xihu')
   explore.search({ detail: { value: ' 杭州 ' } })
   assert.deepEqual(explore.data.results.map(s => s.id), ['xihu'])
   assert.equal(explore.data.markers.length, 1)
+  assert.ok(!explore.data.folded['浙江'])
   assert.equal(explore.data.markers[0].id, 2)
   const event = { currentTarget: { dataset: { id: 'xihu' } }, detail: { value: date } }
   // 模拟器在下一轮事件处理时读取异步弹窗回调的结果。
@@ -130,13 +136,13 @@ test('U02 与 S05：收藏倒序、幂等、首次到访移除、删完不恢复
   assert.equal(view.stats.visitCount,0)
   assert.deepEqual(filterSites('杭州',view.visited,view.wanted,'想去').map(s=>s.id),['xihu'])
   assert.equal(filterSites('杭州',view.visited,view.wanted,'未去').length,0)
-  await journal.record('xihu',null)
+  await journal.record('xihu',date)
   assert.deepEqual(personalView(await journal.pull()).wanted,['gugong'])
   await assert.rejects(journal.setWanted('xihu',true))
-  await journal.record('xihu','2024')
+  await journal.record('xihu','2024-05')
   const data = await journal.pull()
-  assert.equal(siteView('xihu',data).latest,'2024')
-  assert.deepEqual(siteView('xihu',data).records.map(r=>r.date),['2024',''])
+  assert.equal(siteView('xihu',data).latest,'2024-05')
+  assert.deepEqual(siteView('xihu',data).records.map(r=>r.date),['2024-05',date])
   assert.deepEqual(personalView(data).stats,{siteCount:1,visitCount:2,provinceCount:1})
   for (const v of data.visits) await journal.remove(v.id)
   assert.deepEqual(personalView(await journal.pull()).wanted,['gugong'])
@@ -168,22 +174,22 @@ test('切换指针失败或备用槽损坏时保留原收藏，重启后可重�
     if (key === prefix + 'current') throw Error('interrupted')
     write(key,value)
   }
-  await assert.rejects(journal.record('xihu',null), /interrupted/)
+  await assert.rejects(journal.record('xihu',date), /interrupted/)
   const original = await restart().pull()
   assert.equal(original.visits.length,0)
   assert.equal(original.wishes[0].siteId,'xihu')
   wx.setStorageSync = key => write(key, {})
-  await assert.rejects(journal.record('xihu',null))
+  await assert.rejects(journal.record('xihu',date))
   assert.deepEqual(await restart().pull(),original)
   wx.setStorageSync = write
-  await journal.record('xihu',null)
+  await journal.record('xihu',date)
   await journal.record('xihu','2025-02')
   const data = await restart().pull()
   assert.equal(data.wishes.length,0)
-  assert.deepEqual(data.visits.map(v=>v.date),[null,'2025-02'])
+  assert.deepEqual(data.visits.map(v=>v.date),[date,'2025-02'])
 })
 
-test('原生选择器分别传递空、年、年月，不补造日期', () => {
+test('原生选择器只传递有效年月', () => {
   let picker
   global.Component = definition => {
     picker = { ...definition.methods, data: definition.data }
@@ -192,12 +198,10 @@ test('原生选择器分别传递空、年、年月，不补造日期', () => {
   picker.setData = patch => Object.assign(picker.data, patch)
   const received = []
   picker.triggerEvent = (name, detail) => received.push([name, detail.value])
-  const first = Number(picker.data.ranges[0][1].slice(0,4))
-  for (const value of [[0,0],[2,0],[2,3]]) {
-    picker.changeColumn({ detail: { column: 0, value: value[0] } })
+  for (const value of [null,'','2024','2024-15','2024-02-01','9999-12',date]) {
     picker.choose({ detail: { value } })
   }
-  assert.deepEqual(received,[['chosen',null],['chosen',String(first-1)],['chosen',(first-1)+'-03']])
+  assert.deepEqual(received,[['chosen',date]])
 })
 
 test('从原生详情取消保存保留想去，第一次保存后清单和详情同时更新', async () => {
@@ -205,7 +209,7 @@ test('从原生详情取消保存保留想去，第一次保存后清单和详�
   const site = loadPage('site')
   site.onLoad({ id: 'xihu' })
   await site.onShow()
-  const event = { detail: { value: null } }
+  const event = { detail: { value: date } }
   const settle = () => new Promise(resolve => setImmediate(resolve))
   assert.equal(site.data.site.wanted,true)
   confirmed = false
@@ -218,4 +222,28 @@ test('从原生详情取消保存保留想去，第一次保存后清单和详�
   assert.equal(site.data.site.count,1)
   assert.equal(site.data.site.wanted,false)
   assert.equal((await journal.pull()).wishes.length,0)
+})
+
+test('探索和搜索结果按省归类', () => {
+  const { byProvince, filterSites } = require('../.build/domain/catalog')
+  const groups = byProvince(filterSites('',[]))
+  assert.equal(groups.length,10)
+  assert.deepEqual(groups[0].items.map(s=>s.id),['huangshan','xidi'])
+  assert.deepEqual(byProvince(filterSites('杭州',[])).map(g=>g.province),['浙江'])
+})
+
+test('年月必填，拒绝时保留想去，删除首条记录仍保留原得章顺序',async()=>{
+  await journal.setWanted('xihu',true)
+  for (const missing of [null,undefined,'','2024','2024-00']) {
+    await assert.rejects(journal.record('xihu', missing))
+  }
+  assert.equal((await journal.pull()).wishes.length,1)
+  await journal.record('xihu',date)
+  await journal.record('huangshan',date)
+  await journal.record('xihu','2023-12')
+  await journal.remove(1)
+  assert.equal((await journal.list())[1].stampSince,1)
+  await journal.remove(3)
+  await journal.record('xihu',date)
+  assert.equal((await journal.list())[1].stampSince,4)
 })

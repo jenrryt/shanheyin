@@ -15,7 +15,15 @@ export const sites: Site[] = [
   { id: 'xihu', name: '西湖风景名胜区', province: '浙江', city: '杭州', art: 'lake', latitude: 30.244, longitude: 120.149, label: '西湖' },
   { id: 'gugong', name: '故宫博物院', province: '北京', city: '东城', art: 'palace', latitude: 39.917, longitude: 116.397, label: '故宫' },
   { id: 'jiuzhaigou', name: '九寨沟风景名胜区', province: '四川', city: '阿坝', art: 'valley', latitude: 33.26, longitude: 103.92, label: '九寨沟' },
-  { id: 'wuyishan', name: '武夷山风景名胜区', province: '福建', city: '南平', art: 'river', latitude: 27.65, longitude: 117.96, label: '武夷山' }
+  { id: 'wuyishan', name: '武夷山风景名胜区', province: '福建', city: '南平', art: 'river', latitude: 27.65, longitude: 117.96, label: '武夷山' },
+  { id: 'xidi', name: '皖南古村落·西递宏村', province: '安徽', city: '黄山', art: 'river', latitude: 30.00, longitude: 117.99, label: '宏村' },
+  { id: 'putuo', name: '普陀山风景区', province: '浙江', city: '舟山', art: 'river', latitude: 30.01, longitude: 122.39, label: '普陀山' },
+  { id: 'emei', name: '峨眉山风景区', province: '四川', city: '乐山', art: 'peaks', latitude: 29.52, longitude: 103.34, label: '峨眉山' },
+  { id: 'tianshan', name: '天山天池风景区', province: '新疆', city: '昌吉', art: 'valley', latitude: 43.89, longitude: 88.13, label: '天山天池' },
+  { id: 'potala', name: '布达拉宫景区', province: '西藏', city: '拉萨', art: 'palace', latitude: 29.66, longitude: 91.117, label: '布达拉宫' },
+  { id: 'mingsha', name: '鸣沙山月牙泉景区', province: '甘肃', city: '敦煌', art: 'river', latitude: 40.09, longitude: 94.67, label: '月牙泉' },
+  { id: 'wudalianchi', name: '五大连池风景区', province: '黑龙江', city: '黑河', art: 'lake', latitude: 48.72, longitude: 126.17, label: '五大连池' },
+  { id: 'nanshan', name: '南山文化旅游区', province: '海南', city: '三亚', art: 'lake', latitude: 18.3, longitude: 109.21, label: '南山' }
 ]
 
 export type Status = '全部' | '想去' | '去过' | '未去'
@@ -25,4 +33,13 @@ export function filterSites(keyword: string, visited: string[], wanted: string[]
   return sites.filter(s => [s.name, s.label, s.city, s.province].some(v => v.includes(keyword.trim())))
     .map(s => ({ ...s, visited: visited.includes(s.id), wanted: wanted.includes(s.id) }))
     .filter(s => status === '全部' || status === (s.visited ? '去过' : s.wanted ? '想去' : '未去'))
+}
+
+export function byProvince(results: ReturnType<typeof filterSites>) {
+  const groups = new Map<string, typeof results>()
+  for (const site of results) {
+    if (!groups.has(site.province)) groups.set(site.province, [])
+    groups.get(site.province)!.push(site)
+  }
+  return Array.from(groups, ([province, items]) => ({ province, items }))
 }

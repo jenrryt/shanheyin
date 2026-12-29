@@ -22,7 +22,7 @@ export interface Journal {
   pull(): Promise<PersonalData>
   list(): Promise<Visit[]>
   setWanted(siteId: string, wanted: boolean): Promise<void>
-  record(siteId: string, date: string | null): Promise<void>
+  record(siteId: string, date: string): Promise<void>
   remove(id: number): Promise<void>
 }
 

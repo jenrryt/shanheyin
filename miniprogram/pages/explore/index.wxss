@@ -10,3 +10,8 @@
 .filters { display: flex; gap: 12rpx; margin-bottom: 22rpx; font-size: 26rpx; }
 .filters view { border-radius: 32rpx; padding: 10rpx 24rpx; }
 .wish { color: #96602b; padding: 20rpx 15rpx 20rpx 0; font-size: 24rpx; }
+.province { display:flex; justify-content:space-between; padding:24rpx 4rpx; font-weight:600; }
+.province text:last-child { font-size:24rpx; color:#537969; font-weight:400; }
+.dual { display:flex; align-items:center; gap:10rpx; }
+button.wish { width:auto; font-size:25rpx; background:#fcf1dc; border-radius:40rpx; line-height:72rpx; padding:0 20rpx; }
+button.wish::after { border:none; }
