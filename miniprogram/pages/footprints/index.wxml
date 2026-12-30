@@ -1,44 +1,4 @@
-<landscape compact="{{true}}" title="我的足迹" caption="沿着时间，重温山河" />
-<view class="body">
-  <view class="panel empty" wx:if="{{failed}}">读取失败，原数据未被覆盖。<button class="action primary" bindtap="onShow">重试</button></view>
-  <block wx:else>
-    <view class="panel stats">
-      <view>到访景区<text>{{stats.siteCount}}</text></view>
-      <view>到访次数<text>{{stats.visitCount}}</text></view>
-      <view>点亮省份<text>{{stats.provinceCount}}</text></view>
-    </view>
-    <view class="section">足迹地图
-      <picker range="{{years}}" value="{{yearIndex}}" bindchange="chooseYear"><view class="year-picker">{{year ? year + ' 年' : '全部年份'}} ▾</view></picker>
-    </view>
-    <view class="panel atlas-panel">
-      <canvas wx:if="{{!atlasFailed}}" type="2d" id="atlas" bindtap="tapAtlas" class="atlas"></canvas>
-      <view wx:else class="muted">地图暂不可用，可从下方选择省份</view>
-      <view class="muted legend">青绿色 · 到访景区所属地区　｜　天地图示意</view>
-      <view class="chips" wx:if="{{provinces.length}}">
-        <view bindtap="chooseProvince" class="{{!province ? 'chosen' : ''}}">全国</view>
-        <view wx:for="{{provinces}}" wx:key="*this" bindtap="chooseProvince" data-name="{{item}}" class="{{item===province ? 'chosen' : ''}}">{{item}}</view>
-      </view>
-    </view>
-    <view class="section">{{placeName || province || (sample ? '足迹示例' : '到访记录')}}
-      <text wx:if="{{siteId}}" class="sample" bindtap="choosePlace">返回{{province}}</text>
-      <text wx:elif="{{province}}" class="sample" bindtap="chooseProvince">返回全国</text>
-      <text wx:else class="sample" bindtap="toggleSample">{{sample ? '返回我的足迹' : '查看示例'}}</text>
-    </view>
-    <view class="muted" wx:if="{{sample}}">示例数据，不计入你的足迹</view>
-    <view wx:if="{{!entries.length && year}}" class="empty panel">
-      {{year}} 年暂无到访记录<button class="action primary" bindtap="clearYear">全部年份</button>
-    </view>
-    <view wx:elif="{{!entries.length}}" class="empty panel">
-      <view class="name">还没有足迹</view>
-      <button class="action primary" bindtap="explore">去记到访</button>
-    </view>
-    <view wx:elif="{{province && !siteId}}" class="panel">
-      <view class="row" wx:for="{{places}}" wx:key="id" bindtap="choosePlace" data-id="{{item.id}}">
-        <image class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
-        <view class="info">{{item.name}}</view><text class="muted">{{item.count}} 次 ›</text>
-      </view>
-    </view>
-    <block wx:else>
+<template name="timeline">
     <block wx:for="{{entries}}" wx:key="id">
       <view wx:if="{{item.showYear}}" class="year">{{item.yearLabel}}</view>
       <view class="row visit" data-visit="{{item.id}}" bindtap="edit">
@@ -52,6 +12,75 @@
         <button wx:if="{{!sample}}" class="action remove" catchtap="remove" data-id="{{item.id}}">删除</button>
       </view>
     </block>
+</template>
+<landscape wx:if="{{!mapMode}}" compact="{{true}}" title="我的足迹" caption="沿着时间，重温山河" />
+<view class="body {{mapMode ? 'mapping' : ''}} {{province ? 'inspecting' : ''}}">
+  <view class="panel empty" wx:if="{{failed}}">读取失败，原数据未被覆盖。<button class="action primary" bindtap="onShow">重试</button></view>
+  <block wx:else>
+    <view class="panel stats">
+      <view>到访景区<text>{{stats.siteCount}}</text></view>
+      <view>到访次数<text>{{stats.visitCount}}</text></view>
+      <view>点亮省份<text>{{stats.provinceCount}}</text></view>
+    </view>
+    <view class="foot-tools">
+      <picker range="{{years}}" value="{{yearIndex}}" bindchange="chooseYear">
+        <view class="year-picker">{{year ? year + ' 年' : '全部年份'}} ▾</view>
+      </picker>
+      <view class="modes">
+        <view class="{{!mapMode ? 'active' : ''}}" data-mode="list" bindtap="changeMode">列表</view>
+        <view class="{{mapMode ? 'active' : ''}}" data-mode="map" bindtap="changeMode">地图</view>
+      </view>
+    </view>
+    <block wx:if="{{!mapMode}}">
+      <view class="section">{{sample ? '足迹示例' : '到访记录'}}
+        <text class="sample" bindtap="toggleSample">{{sample ? '返回我的足迹' : '查看示例'}}</text>
+      </view>
+      <view class="muted" wx:if="{{sample}}">示例数据，不计入你的足迹</view>
+      <template is="timeline" data="{{entries, sample}}" />
+    </block>
+    <block wx:else>
+      <view class="panel atlas-panel">
+        <view class="atlas-heading" wx:if="{{!province}}">
+          <view class="muted">{{sample ? '只读示例' : '点击点亮的省份'}}</view>
+          <picker wx:if="{{provinces.length}}" range="{{pickerOptions}}" value="{{0}}" bindchange="chooseProvince">
+            <view class="year-picker">已点亮省份 ▾</view>
+          </picker>
+        </view>
+        <canvas wx:if="{{!atlasFailed}}" type="2d" id="atlas" bindtap="tapAtlas" class="atlas"></canvas>
+        <view wx:else class="muted unavailable">地图暂不可用，请从「已点亮省份」查看记录</view>
+        <view wx:if="{{!province}}" class="muted legend">青绿色 · 到访景区所属地区　｜　天地图示意</view>
+      </view>
+      <view class="sample map-sample" wx:if="{{!province}}" bindtap="toggleSample">{{sample ? '返回我的足迹' : '查看示例'}}</view>
+    </block>
+    <view wx:if="{{!entries.length && year}}" class="empty panel">
+      {{year}} 年暂无到访记录<button class="action primary" bindtap="clearYear">全部年份</button>
+    </view>
+    <view wx:elif="{{!entries.length}}" class="empty panel">
+      <view class="name">还没有足迹</view>
+      <button class="action primary" bindtap="explore">去记到访</button>
+    </view>
+    <block wx:if="{{mapMode && province}}">
+      <view class="scrim" bindtap="closeSheet" catchtouchmove="blockScroll"></view>
+      <view class="province-sheet {{dragging ? 'dragging' : ''}}" style="height:{{height}}%">
+        <view class="sheet-head" bindtouchstart="dragStart" catchtouchmove="dragMove" bindtouchend="dragEnd" bindtouchcancel="dragCancel">
+          <view class="handle"></view>
+          <view class="sheet-title">
+            <view wx:if="{{siteId}}" class="back" bindtap="choosePlace">‹ {{province}}</view>
+            <view class="title">{{placeName || province}}</view>
+            <view class="dismiss" aria-label="关闭" bindtap="closeSheet">×</view>
+          </view>
+          <view class="muted">{{year ? year + ' 年' : '全部年份'}} · <text wx:if="{{!siteId}}">去过 {{places.length}} 个景区 · </text>到访 {{siteId ? entries.length : provinceVisits}} 次</view>
+        </view>
+        <scroll-view wx:if="{{!siteId}}" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" class="sheet-content">
+          <view class="row place" wx:for="{{places}}" wx:key="id" bindtap="choosePlace" data-id="{{item.id}}">
+            <image class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
+            <view class="info">{{item.name}}</view><text class="muted">{{item.count}} 次 ›</text>
+          </view>
+        </scroll-view>
+        <scroll-view wx:else scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" class="sheet-content">
+          <template is="timeline" data="{{entries, sample}}" />
+        </scroll-view>
+      </view>
     </block>
   </block>
 </view>

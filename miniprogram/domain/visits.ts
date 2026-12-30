@@ -106,6 +106,8 @@ export function deletionImpact(visits: Visit[], id: number) {
 export function footprintView(visits: Visit[], year = '', province = '', siteId = '') {
   const all = timeline(visits)
   const years = Array.from(new Set(all.map(v=>v.year).filter(Boolean)))
+  // 跨年编辑或删掉该年最后一条记录后，仍显示当前筛选和空态。
+  if (year && !years.includes(year)) years.push(year)
   const period = all.filter(v=>!year || v.year===year)
   const provinces = Array.from(new Set(period.flatMap(visitProvinces)))
   const region = provinces.includes(province) ? province : ''
@@ -121,6 +123,6 @@ export function footprintView(visits: Visit[], year = '', province = '', siteId 
     ...v, showYear: !i || list[i-1].year!==v.year, repeated: (counts.get(v.siteId) ?? 0)>1
   }))
   return { yearIndex:year ? years.indexOf(year)+1 : 0, years:['全部年份',...years], year, province:region, provinces, places,
-    siteId:current ? current.id : '', placeName:current ? current.name : '',
+    provinceVisits:region ? rows.length : 0, siteId:current ? current.id : '', placeName:current ? current.name : '',
     entries, stats:summarize(period) }
 }

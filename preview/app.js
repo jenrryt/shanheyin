@@ -5,6 +5,7 @@ import { profileUI, element as node, button } from './profile'
 import { personalView, siteView } from '../miniprogram/app-core/personal'
 import { deletionImpact, localMonth, footprintView, sampleVisits } from '../miniprogram/domain/visits'
 
+import { halfHeight, dragHeight, settleHeight } from '../miniprogram/app-core/footprint-sheet'
 import { china, showMap } from './map'
 
 const $ = selector => document.querySelector(selector)
@@ -283,8 +284,17 @@ function footprints() {
   const records = sample ? sampleVisits : visits
   const view=footprintView(records,footprint.year,footprint.province,footprint.siteId)
   const {stats,provinces,province,siteId,entries}=view
-  const change=(year,province='',siteId='')=>{footprint={year,province,siteId}; draw()}
-  const choose=p=>change(view.year,p)
+  const mapMode=!!footprint.map
+  const change=(year,province='',siteId='')=>{
+    const height=province && province===footprint.province ? footprint.height : halfHeight
+    footprint={year,province,siteId,map:mapMode,height}
+    draw()
+  }
+  const choose=name=>change(view.year,name)
+  if (!province) {
+    footprint.province=''
+    footprint.siteId=''
+  }
   const summary = node('div', 'stats')
   for (const [label, count] of [['到访景区',stats.siteCount],['到访次数',stats.visitCount],['点亮省份',stats.provinceCount]]) {
     const metric = node('div', '', label)
@@ -292,46 +302,121 @@ function footprints() {
     summary.append(metric)
   }
   content.append(summary)
-  const mapHeading=section('足迹地图')
-  mapHeading.append(picker('足迹年份',view.years,view.year||'全部年份',v=>change(v==='全部年份'?'':v)))
-  const atlas=node('div','atlas')
-  const sketch=node('div','sketch')
-  try {
-    sketch.innerHTML=china(provinces)
-    for (const path of sketch.querySelectorAll('path')) {
-      const name = provinces.find(p=>path.dataset.region.startsWith(p))
-      if (!name) continue
-      path.dataset.lit=name
-      path.onclick=()=>choose(name)
-      path.classList.toggle('focused',province===name)
-    }
-  } catch {sketch.textContent='地图暂不可用，可从下方选择省份'}
-  atlas.append(sketch,node('small','legend','青绿色 · 到访景区所属地区　｜　天地图示意'))
-  const tags=node('div','chips')
-  if (provinces.length) for (const name of ['',...provinces]) {
-    const tag=button(name||'全国',()=>choose(name))
-    tag.setAttribute('aria-pressed',String(name===province))
-    tags.append(tag)
+  const toolbar=node('div','foot-tools')
+  const modes=node('div','modes foot-switch')
+  modes.setAttribute('role','group')
+  modes.setAttribute('aria-label','切换足迹视图')
+  for (const [map,label] of [[false,'列表'],[true,'地图']]) {
+    const tab=button(label,()=>{
+      if (map===mapMode) return
+      footprint={map,year:view.year}
+      draw()
+      window.scrollTo(0,0)
+    })
+    tab.setAttribute('aria-pressed',String(map===mapMode))
+    modes.append(tab)
   }
-  atlas.append(tags)
-  content.append(atlas)
-  const heading=section(view.placeName || province || (sample?'足迹示例':'到访记录'))
-  if (province) heading.append(button(siteId?'返回'+province:'返回全国',()=>choose(siteId?province:''),'sample'))
-  else heading.append(button(sample?'返回我的足迹':'查看示例',()=>{sample=!sample;change('')},'sample'))
-  if (sample) content.append(node('small','notice','示例数据，不计入你的足迹'))
-  if (province && !siteId) {
-    const places=node('div','places')
-    for (const place of view.places) {
-      const row=button('',()=>change(view.year,province,place.id),'place')
-      const photo=node('img')
-      photo.src=image(place.art)
-      photo.alt=''
-      row.append(photo,node('span','',place.name),node('small','',place.count+' 次 ›'))
-      places.append(row)
+  toolbar.append(picker('足迹年份',view.years,view.year||'全部年份',v=>change(v==='全部年份'?'':v)),modes)
+  content.append(toolbar)
+  const example=button(sample?'返回我的足迹':'查看示例',()=>{sample=!sample;change('')},'sample')
+  if (mapMode) {
+    const atlas=node('div','atlas')
+    const mapHeading=node('div','atlas-heading')
+    mapHeading.append(node('small','',sample?'只读示例':'点击点亮的省份'))
+    if (provinces.length) mapHeading.append(picker('已点亮省份',['',...provinces],'',choose))
+    const sketch=node('div','sketch')
+    try {
+      sketch.innerHTML=china(provinces)
+      for (const path of sketch.querySelectorAll('path')) {
+        const name=provinces.find(p=>path.dataset.region.startsWith(p))
+        if (!name) continue
+        path.dataset.lit=name
+        path.onclick=()=>choose(name)
+        path.classList.toggle('focused',province===name)
+      }
+    } catch {sketch.textContent='地图暂不可用，请从「已点亮省份」查看记录'}
+    atlas.append(mapHeading,sketch,node('small','legend','青绿色 · 到访景区所属地区　｜　天地图示意'))
+    content.append(atlas,example)
+    if (province) {
+      const sheet=provinceSheet(view,()=>choose(''),()=>choose(province))
+      if (siteId) sheet.append(timelineList(entries))
+      else for (const place of view.places) {
+        const row=button('',()=>change(view.year,province,place.id),'place')
+        const photo=node('img')
+        photo.src=image(place.art)
+        photo.alt=''
+        row.append(photo,node('span','',place.name),node('small','',place.count+' 次 ›'))
+        sheet.append(row)
+      }
     }
-    content.append(places)
-    return
+  } else {
+    section(sample?'足迹示例':'到访记录').append(example)
+    if (sample) content.append(node('small','notice','示例数据，不计入你的足迹'))
+    content.append(timelineList(entries))
   }
+  if (!entries.length && view.year) {
+    const empty=node('div','empty',view.year+' 年暂无到访记录')
+    empty.append(button('全部年份',()=>change('')))
+    content.append(empty)
+  } else if (!entries.length) {
+    const empty=node('div','empty','还没有足迹，从去过的第一处景区开始吧')
+    const link=node('a','','去记到访')
+    link.href='#explore'
+    empty.append(link)
+    content.append(empty)
+  }
+}
+
+function provinceSheet(view,close,back) {
+  const {province,siteId,placeName,places,provinceVisits,entries}=view
+  const mask=node('div','foot-mask')
+  mask.onclick=close
+  const sheet=node('section','foot-sheet')
+  sheet.setAttribute('role','dialog')
+  sheet.setAttribute('aria-label',placeName || province)
+  const head=node('div','foot-head')
+  const title=node('div','foot-title')
+  if (siteId) title.append(button('‹ '+province,back,'foot-back'))
+  const exit=button('×',close,'foot-close')
+  exit.setAttribute('aria-label','关闭省份明细')
+  title.append(node('h2','',placeName || province),exit)
+  const counts=siteId ? '到访 '+entries.length+' 次' : '去过 '+places.length+' 个景区 · 到访 '+provinceVisits+' 次'
+  head.append(node('div','grip'),title,node('small','',(view.year ? view.year+' 年' : '全部年份')+' · '+counts))
+  const rows=node('div','foot-scroll')
+  sheet.append(head,rows)
+  for (const el of content.children) el.inert=true
+  content.append(mask,sheet)
+  exit.focus({preventScroll:true})
+  sheet.onkeydown=e=>{ if(e.key==='Escape') close() }
+  const size=height=>sheet.style.height=height+'%'
+  size(footprint.height)
+  let start
+  head.onpointerdown=e=>{
+    if (e.button!==0 || e.target.closest('button') || !e.isPrimary) return
+    head.setPointerCapture(e.pointerId)
+    start=e.clientY
+    sheet.classList.add('dragging')
+  }
+  head.onpointermove=e=>{
+    if (start==null || !head.hasPointerCapture(e.pointerId)) return
+    size(dragHeight(footprint.height,e.clientY-start,document.documentElement.clientHeight))
+  }
+  head.onpointerup=e=>{
+    if (start==null || !head.hasPointerCapture(e.pointerId)) return
+    const target=settleHeight(footprint.height,e.clientY-start)
+    if (!target) return close()
+    footprint.height=target
+    size(target)
+  }
+  head.onlostpointercapture=()=>{
+    start=undefined
+    sheet.classList.remove('dragging')
+    size(footprint.height)
+  }
+  return rows
+}
+
+function timelineList(entries) {
   const list = node('div', 'timeline')
   for (const visit of entries) {
     if (visit.showYear) list.append(node('h3', 'year', visit.yearLabel))
@@ -353,14 +438,7 @@ function footprints() {
     }
     list.append(row)
   }
-  if (!entries.length && view.year) {
-    const empty=node('div','empty',view.year+' 年暂无到访记录')
-    empty.append(button('全部年份',()=>change('')))
-    list.append(empty)
-  } else if (!entries.length) {
-    list.innerHTML = '<div class="empty">还没有足迹，从去过的第一处景区开始吧<a href="#explore">去记到访</a></div>'
-  }
-  content.append(list)
+  return list
 }
 function wishList() {
   content.append(button('‹ 返回我的',()=>{ showingWishes=false; draw() },'flat'))
@@ -400,7 +478,9 @@ function wishList() {
 function draw() {
   document.body.classList.toggle('foot-mode',page==='footprints')
   document.body.classList.toggle('map-mode', page === 'explore' && mode === 'map')
-  $('.hero').hidden = page === 'explore' && mode === 'map'
+  const footMap=page==='footprints' && footprint.map===true
+  document.body.classList.toggle('foot-map',footMap)
+  $('.hero').hidden = footMap || (page==='explore' && mode==='map')
   disposeMap?.()
   disposeMap = null
   content.replaceChildren()
