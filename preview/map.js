@@ -1,3 +1,6 @@
+import { clusterPoints } from '../miniprogram/domain/map'
+const icons = MAP_ICONS
+const maxZoom = 48
 import shapes from './geography.json'
 
 // 评审示意图。与 geography.json 同一 Albers 投影，保留全国范围和境界线。
@@ -38,7 +41,7 @@ export function showMap(parent, results, selectedId, onSelect, state) {
   let active = results.find(s => s.id === selectedId) || results[0]
   let zoom = state.view?.zoom ?? 1, center = state.view?.center ?? [W/2,H/2], drag
   const scale = () => Math.min(viewport.clientWidth / W, viewport.clientHeight / H) * zoom
-  const points = results.map(site => ({ site, xy: project(site) }))
+  const points = new Map(results.map(site => [site, project(site)]))
   function select(site) {
     frame.classList.remove('collapsed')
     selected.hidden = false
@@ -47,27 +50,35 @@ export function showMap(parent, results, selectedId, onSelect, state) {
   }
   function markers(ratio) {
     world.querySelectorAll('button').forEach(b => b.remove())
-    const groups = []
-    for (const {site,xy} of points) {
-      const [x,y] = xy
-      const group = groups.find(g => Math.hypot(g.x-x,g.y-y)*ratio < 33)
-      if (group) group.sites.push(site)
-      else groups.push({ x, y, sites:[site] })
-    }
+    const visible = results.filter(site => {
+      const [x,y] = points.get(site)
+      return Math.abs(x-center[0])*ratio <= viewport.clientWidth/2 &&
+        Math.abs(y-center[1])*ratio <= viewport.clientHeight/2
+    })
+    const groups = clusterPoints(visible,site => points.get(site).map(v => v*ratio))
     for (const {x,y,sites} of groups) {
       const pin = document.createElement('button')
       const first = sites[0]
-      pin.style.left = x / W * 100 + '%'
-      pin.style.top = y / H * 100 + '%'
+      pin.style.left = x / ratio / W * 100 + '%'
+      pin.style.top = y / ratio / H * 100 + '%'
       pin.setAttribute('aria-label',sites.map(s=>s.name).join('、'))
       pin.setAttribute('aria-pressed',String(sites.includes(active)))
       if (sites.length > 1) {
         pin.className = 'cluster'
         pin.textContent = sites.length
+        const tone = sites.includes(active) ? 'seen' : 'default'
+        pin.style.backgroundImage = 'url(' + icons['cluster-'+tone+'-'+sites.length] + ')'
         pin.onclick = () => {
-          if (zoom < 16) {
-            center = [x,y]
-            zoom = Math.min(16,zoom*2.4)
+          const bounds = axis => {
+            const values = sites.map(site => points.get(site)[axis])
+            const min = Math.min(...values), max = Math.max(...values)
+            return { mid:(min+max)/2, span:max-min }
+          }
+          const a = bounds(0), b = bounds(1)
+          if (zoom < maxZoom && (a.span || b.span)) {
+            center = [a.mid,b.mid]
+            const fit = Math.min((viewport.clientWidth-100)/a.span,(viewport.clientHeight-100)/b.span)
+            zoom = Math.min(maxZoom, zoom*Math.max(1.6,fit/ratio))
             position()
           } else {
             frame.classList.remove('collapsed')
@@ -75,19 +86,16 @@ export function showMap(parent, results, selectedId, onSelect, state) {
             selected.replaceChildren(...sites.map(s => {
               const option = document.createElement('button')
               option.textContent = s.name
-              option.onclick = () => select(s)
+              option.onclick = () => { select(s); markers(ratio) }
               return option
             }))
           }
         }
       } else {
-        pin.className = 'pin' + (first.visited ? ' seen' : first.wanted ? ' wanted' : '')
+        pin.className = 'pin'
         pin.dataset.site = first.id
-        if (active === first || zoom >= 5) {
-          const tag = document.createElement('b')
-          tag.textContent = first.label
-          pin.append(tag)
-        }
+        const tone = first.visited ? 'seen' : first.wanted ? 'wanted' : 'default'
+        pin.style.backgroundImage = 'url(' + icons['pin-'+tone] + ')'
         pin.onclick = () => { select(first); markers(ratio) }
       }
       world.append(pin)
@@ -105,11 +113,11 @@ export function showMap(parent, results, selectedId, onSelect, state) {
     world.style.top = offset(h,height,center[1]) + 'px'
     if (ratio) center = [(w/2 - parseFloat(world.style.left))/ratio,(h/2 - parseFloat(world.style.top))/ratio]
     state.view = { zoom, center }
-    plus.disabled = zoom >= 16
+    plus.disabled = zoom >= maxZoom
     minus.disabled = zoom <= 1
     if (repaint) markers(ratio)
   }
-  plus.onclick = () => { if (zoom === 1) center = project(active); zoom = Math.min(16, zoom*1.6); position() }
+  plus.onclick = () => { if (zoom === 1) center = project(active); zoom = Math.min(maxZoom, zoom*1.6); position() }
   minus.onclick = () => { zoom = Math.max(1,zoom/1.6); position() }
   home.onclick = () => { zoom = 1; position() }
   viewport.onpointerdown = e => {
@@ -128,7 +136,7 @@ export function showMap(parent, results, selectedId, onSelect, state) {
       frame.classList.add('collapsed')
     }
   }
-  viewport.onlostpointercapture = () => { drag = null }
+  viewport.onlostpointercapture = () => { drag = null; position() }
   select(active)
   position()
   const observer = new ResizeObserver(() => position())

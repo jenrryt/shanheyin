@@ -36,6 +36,20 @@ async function testLocal(browser) {
   await p.waitForSelector('.selection .card')
   assert.equal(await p.isVisible('.hero'),false)
   await shot('explore-map')
+  const total = () => p.locator('.cluster,.pin').evaluateAll(nodes =>
+    nodes.reduce((n,b)=>n+(Number(b.textContent)||1),0))
+  assert.equal(await total(),15)
+  assert.ok(await p.locator('.cluster').count()>0)
+  await click('.cluster[aria-pressed=true]')
+  await shot('explore-zoom')
+  await click('.pin[data-site=xihu]')
+  assert.match(await p.locator('.selection').innerText(),/西湖/)
+  await click('.cluster')
+  assert.equal(await p.locator('.pin[data-site=huangshan],.pin[data-site=xidi]').count(),2)
+  await click('.pin[data-site=huangshan]')
+  assert.match(await p.locator('.selection').innerText(),/黄山风景区/)
+  await click('.controls button:last-child')
+  assert.equal(await total(),15)
   for (const [width,height] of [[320,568],[375,667],[390,844],[393,852],[430,932]]) {
     await p.setViewportSize({width,height})
     for (const name of ['黄山风景区','皖南古村落','乙']) {

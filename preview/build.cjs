@@ -8,11 +8,15 @@ const images = {}
 for (const name of fs.readdirSync(assets).filter(n => /\.jpg$/.test(n))) {
   images[name.slice(0, -4)] = fs.readFileSync(assets + name, 'base64')
 }
+const icons = {}
+for (const name of fs.readdirSync(assets + 'map').filter(n => n.endsWith('.png'))) {
+  icons[name.slice(0,-4)] = 'data:image/png;base64,' + fs.readFileSync(assets + 'map/' + name,'base64')
+}
 const logo = fs.readFileSync('preview/logo.jpg', 'base64')
 const local = !process.argv.includes('--demo')
 const js = buildSync({
   entryPoints: ['preview/app.js'], bundle: true, write: false, target: 'es2020',
-  define: { LOCAL_BUILD: String(local), SCENERY: JSON.stringify(images) }
+  define: { MAP_ICONS: JSON.stringify(icons), LOCAL_BUILD: String(local), SCENERY: JSON.stringify(images) }
 }).outputFiles[0].text
 const html = fs.readFileSync('preview/index.html', 'utf8')
   .replaceAll('LOGO_URL', 'data:image/jpeg;base64,' + logo)

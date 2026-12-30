@@ -31,3 +31,6 @@ page { height:100%; }
 button.wish { color:#96602b; background:#fcf1dc; }
 button.wish::after { border:none; }
 button.wish[disabled] { color:#96a098; background:#eeefe9; }
+.national { position:absolute; right:12px; top:12px; background:#fffef9; color:#146152; border-radius:8px; width:52px; text-align:center; line-height:36px; font-size:14px; }
+.choices { flex:none; height:144rpx; background:#fffef9; border-radius:16rpx; }
+.choices view { padding:0 22rpx; font-size:26rpx; line-height:72rpx; }

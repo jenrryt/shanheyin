@@ -78,14 +78,15 @@ test('搜索、取消、保存、切换足迹、倒序展示和确认删除', as
   assert.deepEqual(explore.data.folded, {安徽:false,浙江:true})
   explore.changeMode({ currentTarget: { dataset: { mode: 'map' } } })
   assert.equal(explore.data.mapMode, true)
-  assert.equal(explore.data.markers.length, 15)
-  explore.selectMarker({ detail: { markerId: 2 } })
-  assert.equal(explore.data.selected.id, 'xihu')
+  assert.equal(Object.values(explore.data.members).flat().length, 15)
+  assert.ok(explore.data.markers.length < 15)
   explore.search({ detail: { value: ' 杭州 ' } })
   assert.deepEqual(explore.data.results.map(s => s.id), ['xihu'])
   assert.equal(explore.data.markers.length, 1)
   assert.ok(!explore.data.folded['浙江'])
   assert.equal(explore.data.markers[0].id, 2)
+  explore.selectMarker({ detail: { markerId: 2 } })
+  assert.equal(explore.data.selected.id, 'xihu')
   const event = { currentTarget: { dataset: { id: 'xihu' } }, detail: { value: date } }
   // 模拟器在下一轮事件处理时读取异步弹窗回调的结果。
   const settle = () => new Promise(resolve => setImmediate(resolve))
