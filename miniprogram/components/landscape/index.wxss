@@ -4,3 +4,10 @@
 .heading { display: flex; align-items: center; padding-top: 46rpx; font: bold 60rpx/1.45 "Songti SC", serif; letter-spacing: 5rpx; color: #173e38; }
 .seal { font-size: 26rpx; letter-spacing: 0; padding: 0 6rpx; margin-left: 12rpx; background: #ae4734; color: #fff7e9; border-radius: 7rpx; transform: rotate(-5deg); }
 .caption { margin-top: 10rpx; color: #48685e; font-size: 25rpx; letter-spacing: 2rpx; }
+.compact { height:164rpx; overflow:hidden; }
+.compact .art { right:0; top:0; width:64%; }
+.compact::after { content:""; position:absolute; top:0; bottom:0; left:0; right:0; background:linear-gradient(90deg,#f9f7f0 36%,transparent 65%); }
+.compact .heading,.compact .caption { z-index:1; margin-left:32rpx; }
+.compact .heading { padding-top:24rpx; font-size:46rpx; letter-spacing:3rpx; }
+.compact .seal { font-size:22rpx; margin-left:10rpx; }
+.compact .caption { margin-top:4rpx; font-size:23rpx; letter-spacing:1rpx; }

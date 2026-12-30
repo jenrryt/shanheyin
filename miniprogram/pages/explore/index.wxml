@@ -1,15 +1,14 @@
-<landscape title="探索山河" caption="选一处景，记一程路" />
-<view class="body">
+<landscape wx:if="{{!mapMode}}" compact="{{true}}" title="探索山河" caption="选一处景，记一程路" />
+<view class="body explore {{mapMode && selected ? 'mapping' : ''}}">
   <view wx:if="{{failed}}" class="panel empty">
     无法读取本机记录，原数据未被覆盖。请检查存储空间或恢复备份。
     <button class="action primary" bindtap="refresh">重新读取</button>
   </view>
-  <view class="search">
-    <view class="glass"></view>
-    <input value="{{keyword}}" placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
-  </view>
-  <view class="section">
-    <text>景区名录</text>
+  <view class="toolbar">
+    <view class="search">
+      <view class="glass"></view>
+      <input value="{{keyword}}" placeholder="搜索景区、城市或省份" confirm-type="search" bindinput="search" />
+    </view>
     <view class="modes">
       <view class="{{mapMode ? '' : 'active'}}" data-mode="list" bindtap="changeMode">列表</view>
       <view class="{{mapMode ? 'active' : ''}}" data-mode="map" bindtap="changeMode">地图</view>
@@ -18,31 +17,30 @@
   <view class="filters">
     <view wx:for="{{statuses}}" wx:key="*this" class="{{status === item ? 'active' : ''}}" data-status="{{item}}" bindtap="filterStatus">{{item}}</view>
   </view>
-  <map wx:if="{{mapMode && selected}}" class="map"
-    longitude="105" latitude="33" scale="3"
-    markers="{{markers}}" include-points="{{nationwide}}" bindmarkertap="selectMarker" bindcallouttap="selectMarker" />
+  <view wx:if="{{mapMode && selected}}" class="map-frame">
+    <map class="map" longitude="105" latitude="33" scale="3"
+      markers="{{markers}}" include-points="{{nationwide}}" bindmarkertap="selectMarker" bindcallouttap="selectMarker" />
+  </view>
   <block wx:for="{{mapMode && selected ? [{province: selected.province, items: [selected]}] : groups}}" wx:key="province" wx:for-item="group">
     <view class="province" wx:if="{{!mapMode}}" data-name="{{group.province}}" bindtap="toggleProvince">
       <text>{{group.province}} · {{group.items.length}} 处</text><text>{{folded[group.province] ? '展开' : '收起'}}</text>
     </view>
     <view class="panel" wx:if="{{mapMode || !folded[group.province]}}">
-    <view class="row" wx:for="{{group.items}}" wx:key="id">
-      <image data-id="{{item.id}}" bindtap="openSite" class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
-      <view class="info" data-id="{{item.id}}" bindtap="openSite">
-        <view class="name">{{item.name}} ›</view>
-        <view class="muted">{{item.location}}<text class="visited" wx:if="{{item.visited}}">去过 {{item.count}} 次</text></view>
+      <view class="row" wx:for="{{group.items}}" wx:key="id">
+        <image data-id="{{item.id}}" bindtap="openSite" class="thumb" src="/assets/{{item.art}}.jpg" mode="aspectFill" />
+        <view class="info" data-id="{{item.id}}" bindtap="openSite">
+          <view class="name">{{item.name}} ›</view>
+          <view class="muted">{{item.location}}<text class="visited" wx:if="{{item.visited}}">去过 {{item.count}} 次</text></view>
+        </view>
+        <view class="dual">
+          <button class="action" data-id="{{item.id}}" bindtap="openVisit">去过</button>
+          <button class="wish" disabled="{{item.visited}}" data-id="{{item.id}}" bindtap="toggleWish">{{item.wanted ? '已想去' : '想去'}}</button>
+        </view>
       </view>
-      <view class="dual">
-        <button class="action" data-id="{{item.id}}" bindtap="openVisit">去过</button>
-        <button class="wish" disabled="{{item.visited}}" data-id="{{item.id}}" bindtap="toggleWish">{{item.wanted ? '已想去' : '想去'}}</button>
-      </view>
-    </view>
     </view>
   </block>
-  <view>
-    <view class="empty muted" wx:if="{{!results.length}}">没有找到景区
-      <button wx:if="{{keyword}}" class="action" bindtap="clearKeyword">清空搜索</button>
-      <button wx:if="{{status !== '全部'}}" class="action" data-status="全部" bindtap="filterStatus">重置筛选</button>
-    </view>
+  <view class="empty muted" wx:if="{{!results.length}}">没有找到景区
+    <button wx:if="{{keyword}}" class="action" bindtap="clearKeyword">清空搜索</button>
+    <button wx:if="{{status !== '全部'}}" class="action" data-status="全部" bindtap="filterStatus">重置筛选</button>
   </view>
 </view>

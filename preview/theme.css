@@ -22,10 +22,11 @@ nav a[aria-current]::after { content:""; position:absolute; height:3px; backgrou
 .hero::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--cover) no-repeat right 50% / auto 128%; mask-image:linear-gradient(90deg,transparent 24%,black 61%) }
 .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 85%,var(--paper)); z-index:-1 }
 .hero .wrap { padding:clamp(48px,5vw,90px) 0 54px }
+.hero:not(.compact) .wrap { padding:24px 0 }
 h1 { font:bold clamp(40px,4.2vw,64px)/1.4 var(--serif); letter-spacing:.1em }
 h1 b { background:var(--red); color:#fff6e5; font-size:.42em; line-height:1.28; padding:0 .13em; letter-spacing:0; margin-left:10px; border-radius:6px; transform:rotate(-6deg) }
 .hero p { letter-spacing:4px; color:#506b60; font-size:17px; margin-top:10px }
-#search { margin-top:30px; width:min(405px,47%); border-radius:30px; padding:0 20px; gap:12px; background:#fffefa; box-shadow:0 5px 22px #1c463211; border:1px solid #e8e6d9; color:var(--green) }
+#search { flex:1; min-width:0; border-radius:30px; padding:0 20px; gap:12px; background:#fffefa; box-shadow:0 5px 22px #1c463211; border:1px solid #e8e6d9; color:var(--green) }
 #search input { flex:1; height:52px; padding:0; outline:none; font-size:16px }
 #search:focus-within { border-color:var(--green) }
 #content { padding:4px 0 70px }
@@ -87,13 +88,19 @@ output { position:fixed; bottom:110px; left:50%; transform:translateX(-50%); bac
   nav svg { width:24px; height:24px }
   .hero::before { background-size:cover; background-position:center; mask-image:none; bottom:26px }
   .hero .wrap { padding:7vw 0 0 }
+  .hero:not(.compact) .wrap { padding:3vw 0 0; height:22vw }
+  .hero:not(.compact)::before { bottom:0; background-size:64% auto; background-position:right center; mask-image:linear-gradient(90deg,transparent 36%,black 65%) }
+  .hero:not(.compact) h1 { font-size:6.1vw }
+  .hero:not(.compact) p { margin-top:2px; letter-spacing:.5px }
   .compact .wrap { padding-bottom:16vw }
   .hero.compact::before { bottom:0 }
   h1 { font-size:7.5vw; letter-spacing:2px }
   h1 b { margin-left:4px; border-radius:3px }
   .hero p { font-size:3.1vw; letter-spacing:1px; margin-top:6px }
-  #search { margin-top:18vw; width:100%; padding:0 17px }
-  #search input { height:46px }
+  #search { padding:0 12px; gap:8px }
+  #search input { height:40px }
+  #search input::placeholder { font-size:clamp(12px,3.6vw,15px) }
+  #search svg { width:17px; height:17px }
   #content { padding-bottom:110px }
   .section { margin:20px 0 13px }
   h2 { font-size:21px }
@@ -148,7 +155,7 @@ select { flex:1; font:inherit; font-size:16px; padding:12px; color:var(--ink); b
 .selection .card .info { flex:0 }
 .selection img { aspect-ratio:1.5 }
 @media(max-width:740px) {
-  .modes button { padding:5px 16px; font-size:14px }
+  .modes button { padding:0 2.9vw; line-height:34px; font-size:14px }
   .sample { font-size:13px }
   .timeline .year { font-size:16px }
   .timeline .entry { padding:12px 10px; gap:10px }
@@ -157,7 +164,6 @@ select { flex:1; font:inherit; font-size:16px; padding:12px; color:var(--ink); b
   .entry .art { width:48px }
   .entry .location { margin-top:2px }
   .map { display:block }
-  .viewport { height:clamp(300px,82vw,365px) }
   .selection .card .info { flex:1 }
   .world span { font-size:10px }
   .pin b { font-size:12px }
@@ -257,7 +263,6 @@ button:disabled,#confirm:disabled { color:#88928b; background:#eeefe9; cursor:de
   .province .stamp { left:12px; font-size:11px }
   .card-actions { flex-direction:column; gap:6px }
   .card-actions button { width:72px }
-  .viewport { height:clamp(340px,100vw,465px) }
   .controls { top:auto; bottom:12px }
 }
 /* 我的与个人内容 */
@@ -320,11 +325,7 @@ button:disabled,#confirm:disabled { color:#88928b; background:#eeefe9; cursor:de
   .selection .card-main { flex:0 1 auto; width:100% }
   .selection .card-actions { margin:auto 0 0 }
 }
-.map { scroll-margin-bottom:18px }
 output { pointer-events:none; z-index:4; text-align:center; width:max-content; max-width:90% }
-@media(max-width:740px) {
-  .map { scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom)) }
-}
 
 /* M1.1 到访编辑 */
 #visit { width:min(430px,93%); max-height:90dvh; padding:24px }
@@ -344,4 +345,30 @@ output { pointer-events:none; z-index:4; text-align:center; width:max-content; m
   .timeline .entry { gap:6px }
   .entry .memo { font-size:12px }
   #visit { padding:20px }
+}
+
+#tools { display:flex; align-items:center; gap:16px; padding:16px 0 12px }
+#tools .modes { flex:none }
+.map-mode { height:100vh; height:100dvh; display:flex; flex-direction:column }
+.map-mode header,.map-mode #tools,.map-mode .filters { flex:none }
+.map-mode main,.map-mode .workspace,.map-mode #content { display:flex; flex:1 0 auto; flex-direction:column }
+.map-mode .workspace { margin:0 auto }
+.map-mode #content { padding:0 0 12px }
+.map-mode .map { flex:1 0 auto; min-height:330px }
+.map-mode .viewport { height:auto; min-height:260px }
+@media(max-width:740px) {
+  #tools { gap:8px; padding:10px 0 6px }
+  #tools .modes { padding:3px }
+  .map-mode { padding-bottom:calc(59px + env(safe-area-inset-bottom)) }
+  .map-mode .map { display:flex; flex-direction:column; min-height:0 }
+  .map-mode .viewport { flex:1 0 140px; min-height:140px }
+  .map-mode .selection { flex:none }
+  .map-mode .selection .card { height:auto; padding:10px 12px; gap:9px }
+  .map-mode .selection .card-actions { flex-direction:row }
+  .map-mode .selection .card-actions button { width:15.7vw; padding:9px 0 }
+  .map-mode .selection img { width:13vw; aspect-ratio:1 }
+  .map-mode .selection .stamp { bottom:6px }
+  .map-mode #content { padding-bottom:8px }
+  .map-mode .filters { margin:0 0 8px }
+  .filters button { padding:7px 3.5vw }
 }

@@ -176,8 +176,8 @@ function item(site) {
 function explore() {
   const view = personalView({ visits, wishes })
   const results = filterSites(query.value, view.visited, view.wanted, status)
-  const heading = section('景区名录')
-  const modes = node('div','modes')
+  const modes = $('.modes')
+  modes.replaceChildren()
   for (const [value, label] of [['list','列表'],['map','地图']]) {
     const button = node('button','',label)
     button.setAttribute('aria-pressed', String(mode === value))
@@ -186,12 +186,11 @@ function explore() {
       if (mode === 'list') mapState.listOffset = window.scrollY
       mode = value
       draw()
-      if (mode === 'map') $('.map')?.scrollIntoView({block:'nearest'})
+      if (mode === 'map') window.scrollTo(0,0)
       else window.scrollTo(0,mapState.listOffset || 0)
     }
     modes.append(button)
   }
-  heading.append(modes)
   const filters = node('div','filters')
   for (const value of statuses) {
     const option = node('button','',value)
@@ -316,6 +315,8 @@ function wishList() {
   }
 }
 function draw() {
+  document.body.classList.toggle('map-mode', page === 'explore' && mode === 'map')
+  $('.hero').hidden = page === 'explore' && mode === 'map'
   disposeMap?.()
   disposeMap = null
   content.replaceChildren()
@@ -364,7 +365,7 @@ function navigate() {
   }
   $('#heading').textContent = headings[page][0]
   $('#caption').textContent = headings[page][1]
-  $('#search').hidden = page !== 'explore'
+  $('#tools').hidden = page !== 'explore'
   $('.hero').classList.toggle('compact', page !== 'explore')
   window.scrollTo(0,0)
   refresh()

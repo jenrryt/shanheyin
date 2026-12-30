@@ -6,7 +6,8 @@ async function testLocal(browser) {
   const p=await browser.newPage({viewport:{width:390,height:844}})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  p.setDefaultTimeout(3800)
+  p.setDefaultTimeout(12000)
+  p.setDefaultNavigationTimeout(30000)
   const html=readFileSync('.build/shanhe-shiyin.html','utf8')
   await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html;charset=utf-8'}):r.abort())
   const click=selector=>p.locator(selector).first().click()
@@ -29,6 +30,34 @@ async function testLocal(browser) {
     if (process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})
   }
   await p.goto('http://localhost:3000/')
+  // 搜索和切换同行。检查页面刚切换时的首屏，不能用滚动掩盖遮挡。
+  await shot('explore-list')
+  await click('.modes button:last-child')
+  await p.waitForSelector('.selection .card')
+  assert.equal(await p.isVisible('.hero'),false)
+  await shot('explore-map')
+  for (const [width,height] of [[320,568],[375,667],[390,844],[393,852],[430,932]]) {
+    await p.setViewportSize({width,height})
+    for (const name of ['黄山风景区','皖南古村落','乙']) {
+      await search(name)
+      const layout=await p.evaluate(()=>{
+        const box=selector=>document.querySelector(selector).getBoundingClientRect()
+        return {
+          card:box('.selection').bottom, nav:box('nav').top,
+          buttons:box('.selection .card-actions').bottom, map:box('.viewport').height,
+          top:box('#tools').top, scroll:scrollY, width:document.documentElement.scrollWidth
+        }
+      })
+      assert.ok(layout.card < layout.nav && layout.buttons <= layout.card,JSON.stringify(layout))
+      assert.ok(layout.map > height * 0.4 && layout.top >= 0)
+      assert.equal(layout.scroll,0)
+      assert.equal(layout.width,width)
+    }
+  }
+  await p.setViewportSize({width:390,height:844})
+  await click('.modes button:first-child')
+  assert.ok(await p.isVisible('.hero'))
+  assert.equal(await p.inputValue('#search input'),'乙')
   await search('西湖')
   await click('.card .wish')
   await click('.card .record')

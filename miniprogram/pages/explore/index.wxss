@@ -1,19 +1,33 @@
-.search { display: flex; align-items: center; background: #fffef9; padding: 0 32rpx; border-radius: 50rpx; height: 94rpx; position: relative; margin-top: -24rpx; box-shadow: 0 8rpx 28rpx #183f3610; }
-.search input { flex: 1; height: 80rpx; }
-.glass { width: 24rpx; height: 24rpx; border: 3rpx solid #507366; border-radius: 50%; margin-right: 26rpx; }
-.glass::after { content: ""; display: block; height: 14rpx; width: 3rpx; background: #507366; transform: translate(25rpx, 19rpx) rotate(-45deg); }
-.visited { margin-left: 14rpx; color: #ad4833; }
-.modes { display: flex; padding: 5rpx; background: #eaeae0; border-radius: 48rpx; font: 26rpx/2.1 sans-serif; }
-.modes view { padding: 0 30rpx; border-radius: 48rpx; }
-.active { color: #fff; background: #146152; }
-.map { width: 100%; height: 600rpx; border-radius: 24rpx; margin-bottom: 18rpx; }
-.filters { display: flex; gap: 12rpx; margin-bottom: 22rpx; font-size: 26rpx; }
-.filters view { border-radius: 32rpx; padding: 10rpx 24rpx; }
-.wish { color: #96602b; padding: 20rpx 15rpx 20rpx 0; font-size: 24rpx; }
-.province { display:flex; justify-content:space-between; padding:24rpx 4rpx; font-weight:600; }
+page { height:100%; }
+.explore { padding:18rpx 26rpx 32rpx; }
+.toolbar,.search,.modes,.filters,.dual { display:flex; align-items:center; }
+.toolbar { gap:16rpx; }
+.search { flex:1; min-width:0; box-sizing:border-box; height:80rpx; padding:0 22rpx; background:#fffef9; border:1rpx solid #e7e6dc; border-radius:44rpx; box-shadow:0 4rpx 14rpx #183f3609; }
+.search input { flex:1; min-width:0; height:76rpx; font-size:27rpx; }
+.glass { flex:none; width:22rpx; height:22rpx; border:3rpx solid #507366; border-radius:50%; margin-right:20rpx; position:relative; }
+.glass::after { content:""; position:absolute; height:12rpx; width:3rpx; background:#507366; right:-5rpx; bottom:-10rpx; transform:rotate(-45deg); }
+.modes { flex:none; padding:5rpx; background:#e7ebe2; border-radius:44rpx; font-size:27rpx; }
+.modes view { padding:0 22rpx; line-height:66rpx; border-radius:40rpx; }
+.modes .active { color:#fff; background:#146152; }
+.filters { gap:8rpx; margin-top:12rpx; font-size:27rpx; }
+.filters view { border-radius:36rpx; padding:0 26rpx; line-height:66rpx; color:#48685e; }
+.filters .active { background:#deebe2; color:#115849; font-weight:600; }
+
+/* 原生导航栏和 tabBar 在页面可用高度之外，工具栏和景区卡片由内容撑开。 */
+.mapping { box-sizing:border-box; height:100%; display:flex; flex-direction:column; padding-bottom:16rpx; }
+.mapping .toolbar,.mapping .filters,.mapping .panel { flex:none; }
+.map-frame { flex:1 1 0%; min-height:140px; margin:16rpx 0; border-radius:24rpx; overflow:hidden; }
+.map { display:block; width:100%; height:100%; }
+.explore .panel { padding:0 18rpx; }
+.explore .empty { padding:40rpx 18rpx; }
+.explore .row { padding:20rpx 0; }
+.explore .thumb { width:96rpx; height:96rpx; flex:none; }
+.explore .info { padding:0 14rpx; }
+.visited { display:inline-block; margin-left:10rpx; color:#ad4833; }
+.province { display:flex; justify-content:space-between; padding:22rpx 4rpx 16rpx; font-weight:600; }
 .province text:last-child { font-size:24rpx; color:#537969; font-weight:400; }
-.dual { display:flex; align-items:center; gap:10rpx; }
-button.wish { width:auto; font-size:25rpx; background:#fcf1dc; border-radius:40rpx; line-height:72rpx; padding:0 20rpx; }
+.dual { flex:none; gap:10rpx; }
+.dual button { width:118rpx; margin:0; padding:0; font-size:26rpx; line-height:76rpx; border-radius:40rpx; }
+button.wish { color:#96602b; background:#fcf1dc; }
 button.wish::after { border:none; }
-.dual button { width:126rpx; margin:0; padding:0; }
 button.wish[disabled] { color:#96a098; background:#eeefe9; }

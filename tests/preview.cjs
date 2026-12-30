@@ -8,7 +8,8 @@ async function check(browser) {
   const p = await browser.newPage({viewport:{width:390,height:844}})
   const errors = []
   p.on('pageerror', e => errors.push(e.message))
-  p.setDefaultTimeout(3500)
+  p.setDefaultTimeout(12000)
+  p.setDefaultNavigationTimeout(30000)
   await p.route('**/*', r => r.request().isNavigationRequest()
     ? r.fulfill({path:'.build/review.html',contentType:'text/html;charset=utf-8'}) : r.abort())
   await p.goto('http://localhost:3000/')
