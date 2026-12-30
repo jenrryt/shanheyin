@@ -1,4 +1,4 @@
-import { catalog, provincesOf, Site, siteLocation } from './catalog'
+import { catalog, provincesOf, siteLocation } from './catalog'
 
 export interface Visit {
   id: number
@@ -14,7 +14,6 @@ export interface Visit {
 
 export interface VisitDraft {
   date: string
-  province?: string | null
   note?: string
 }
 
@@ -37,26 +36,22 @@ export function validStoredDate(value: string): boolean {
   return day > 0 && day <= new Date(year, month, 0).getDate()
 }
 
-export function actualProvince(visit: Visit) {
-  if (visit.province !== undefined) return visit.province
+export function visitProvinces(visit: Visit) {
   const site = catalog.get(visit.siteId)
-  return site && !site.otherProvinces?.length ? site.province : null
+  return site ? provincesOf(site) : []
 }
 
-export function validateDraft(site: Site | undefined, draft: VisitDraft, currentMonth: string) {
+export function validateDraft(draft: VisitDraft, currentMonth: string) {
   if (!validMonth(draft.date) || draft.date > currentMonth) throw Error('请选择有效的到访年月，不能晚于本月')
   const note = draft.note ?? ''
   if (typeof note !== 'string' || noteLength(note) > noteLimit) throw Error('随手记最多 500 字，请缩短后保存')
-  const choices = site ? provincesOf(site) : []
-  if (site && draft.province != null && !choices.includes(draft.province)) throw Error('请选择该景区的实际到访省份')
-  const province = choices.length === 1 ? choices[0] : draft.province ?? null
-  return { date: draft.date, note, province }
+  return { date: draft.date, note }
 }
 
 export function addVisit(current: Visit[], siteId: string, date: string, currentMonth: string, nextId?: number, extra: Omit<VisitDraft,'date'> = {}): Visit[] {
   const site = catalog.get(siteId)
-  if (!site) throw Error('景区不可用')
-  const input = validateDraft(site, { ...extra, date }, currentMonth)
+  if (!site || site.inactive) throw Error('景区不可用')
+  const input = validateDraft({ ...extra, date }, currentMonth)
   const id = nextId ?? current.reduce((max, item) => Math.max(max, item.id), 0) + 1
   const first = current.find(v => v.siteId === siteId)
   return [...current, { id, siteId, ...input, version: 1, stampSince: first?.stampSince ?? first?.id ?? id }]
@@ -66,7 +61,7 @@ export function summarize(visits: Visit[]) {
   return {
     siteCount: new Set(visits.map(v => v.siteId)).size,
     visitCount: visits.length,
-    provinceCount: new Set(visits.map(actualProvince).filter(Boolean)).size
+    provinceCount: new Set(visits.flatMap(visitProvinces)).size
   }
 }
 
@@ -80,14 +75,13 @@ export const sampleVisits: Visit[] = [
 
 export function timeline(visits: Visit[]) {
   const sorted = visits.map(v => ({ ...v, date: v.date?.slice(0, 7) ?? '' }))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? b.id) - (a.createdAt ?? a.id) || b.id - a.id)
   return sorted.map((v, i) => {
     const site = catalog.get(v.siteId)
     const year = v.date.slice(0, 4)
-    const province = actualProvince(v)
-    const location = !site ? '历史景区' : site.otherProvinces?.length ? province || '实访省份待补充' : siteLocation(site)
+    const location = site ? siteLocation(site) : '历史景区'
     return {
-      ...v, year, month: v.date.slice(5), province,
+      ...v, year, month: v.date.slice(5),
       yearLabel: year ? year + ' 年' : '旧记录',
       monthLabel: v.date.slice(5) ? v.date.slice(5) + ' 月' : '待补录',
       dateLabel: validMonth(v.date) ? v.date : (year ? year + ' 年 · 月份待补录' : '年月待补录'),
@@ -102,8 +96,31 @@ export function deletionImpact(visits: Visit[], id: number) {
   if (!target) return '记录已不存在。'
   const remaining = visits.filter(v => v.id !== id)
   const last = !remaining.some(v => v.siteId === target.siteId)
-  const province = actualProvince(target)
-  const dark = province && !remaining.some(v => actualProvince(v) === province)
+  const lit = new Set(remaining.flatMap(visitProvinces))
+  const dark = visitProvinces(target).filter(p=>!lit.has(p))
   return (last ? '这是该景区最后一次到访。删除后将恢复为未去，失去该景区的印章资格。' : '')
-    + (dark ? province + '将不再点亮。' : '') + '删除后无法恢复。'
+    + (dark.length ? dark.join('、') + '将不再点亮。' : '') + '删除后无法恢复。'
+}
+
+// 先算当期全国统计，再按省、景区缩小明细，避免把跨省景区重复相加。
+export function footprintView(visits: Visit[], year = '', province = '', siteId = '') {
+  const all = timeline(visits)
+  const years = Array.from(new Set(all.map(v=>v.year).filter(Boolean)))
+  const period = all.filter(v=>!year || v.year===year)
+  const provinces = Array.from(new Set(period.flatMap(visitProvinces)))
+  const region = provinces.includes(province) ? province : ''
+  const rows = region ? period.filter(v=>visitProvinces(v).includes(region)) : period
+  const counts = new Map<string,number>()
+  for (const v of rows) counts.set(v.siteId,(counts.get(v.siteId) ?? 0)+1)
+  const places = Array.from(counts,([id,count])=>{
+    const site = catalog.get(id)
+    return { id, count, name:site?.name ?? '历史景区', art:site?.art ?? 'peaks' }
+  })
+  const current = region && places.find(p=>p.id===siteId)
+  const entries = rows.filter(v=>!current || v.siteId===current.id).map((v,i,list)=>({
+    ...v, showYear: !i || list[i-1].year!==v.year, repeated: (counts.get(v.siteId) ?? 0)>1
+  }))
+  return { yearIndex:year ? years.indexOf(year)+1 : 0, years:['全部年份',...years], year, province:region, provinces, places,
+    siteId:current ? current.id : '', placeName:current ? current.name : '',
+    entries, stats:summarize(period) }
 }

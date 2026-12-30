@@ -34,3 +34,9 @@ button.wish[disabled] { color:#96a098; background:#eeefe9; }
 .national { position:absolute; right:12px; top:12px; background:#fffef9; color:#146152; border-radius:8px; width:52px; text-align:center; line-height:36px; font-size:14px; }
 .choices { flex:none; height:144rpx; background:#fffef9; border-radius:16rpx; }
 .choices view { padding:0 22rpx; font-size:26rpx; line-height:72rpx; }
+.areas { display:flex; align-items:center; flex:none; gap:18rpx; padding:8rpx 4rpx 0; font-size:25rpx; line-height:56rpx; color:#315e53; }
+.scope { margin-left:auto; color:#63776d; }
+.scope.on,.fallback text { color:#146152; font-weight:bold; }
+.locate { top:56px; }
+.fallback { padding:12rpx 0; }
+.out-of-view { position:absolute; bottom:32px; left:12%; width:76%; text-align:center; background:#fffef9; border-radius:18px; color:#146152; font-size:13px; line-height:36px; }

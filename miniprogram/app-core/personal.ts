@@ -4,9 +4,9 @@ import { summarize, timeline } from '../domain/visits'
 
 export function personalView(data: PersonalData) {
   const ordered = data.wishes.slice().sort((a,b) => b.wantedAt - a.wantedAt)
-  const active = ordered.flatMap(w => sites.filter(s => s.id === w.siteId))
+  const active = ordered.flatMap(w => sites.filter(s => s.id === w.siteId && !s.inactive))
     .map(site => ({ ...site, location: siteLocation(site) }))
-  const inactive = ordered.filter(w => !sites.some(s => s.id === w.siteId))
+  const inactive = ordered.filter(w => !sites.some(s => s.id === w.siteId && !s.inactive))
   return {
     active, inactive, wanted: active.map(s => s.id),
     visited: Array.from(new Set(data.visits.map(v => v.siteId))),

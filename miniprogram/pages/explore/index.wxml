@@ -1,5 +1,5 @@
 <landscape wx:if="{{!mapMode}}" compact="{{true}}" title="探索山河" caption="选一处景，记一程路" />
-<view class="body explore {{mapMode && selected ? 'mapping' : ''}}">
+<view class="body explore {{mapMode && results.length ? 'mapping' : ''}}">
   <view wx:if="{{failed}}" class="panel empty">
     无法读取本机记录，原数据未被覆盖。请检查存储空间或恢复备份。
     <button class="action primary" bindtap="refresh">重新读取</button>
@@ -17,17 +17,25 @@
   <view class="filters">
     <view wx:for="{{statuses}}" wx:key="*this" class="{{status === item ? 'active' : ''}}" data-status="{{item}}" bindtap="filterStatus">{{item}}</view>
   </view>
-  <view wx:if="{{mapMode && selected}}" class="map-frame">
+  <view class="areas">
+    <picker range="{{provinceLabels}}" value="{{provinceIndex}}" bindchange="chooseProvince"><view>{{province || '全部省份'}} ▾</view></picker>
+    <picker wx:if="{{province}}" range="{{cityLabels}}" value="{{cityIndex}}" bindchange="chooseCity"><view>{{city || '全部城市'}} ▾</view></picker>
+    <view class="scope {{onlyArea ? 'on' : ''}}" bindtap="toggleArea">{{onlyArea ? '✓ ' : ''}}仅看本区域</view>
+  </view>
+  <view wx:if="{{mapFailed}}" class="muted fallback">地图暂不可用，已切换列表 <text bindtap="retryMap">重试地图</text></view>
+  <view wx:if="{{mapMode && results.length}}" class="map-frame">
     <map id="site-map" class="map" longitude="105" latitude="33" scale="3"
-      markers="{{markers}}" include-points="{{initialPoints}}" bindmarkertap="selectMarker" bindregionchange="regionChanged" enable-rotate="{{false}}">
-      <cover-view class="national" bindtap="resetMap">全国</cover-view>
+      markers="{{markers}}" include-points="{{initialPoints}}" bindtap="blankTap" binderror="mapError" bindmarkertap="selectMarker" bindregionchange="regionChanged" enable-rotate="{{false}}">
+      <cover-view wx:if="{{!markers.length}}" class="out-of-view" catchtap="resetMap">当前视野没有景区 · 查看全国</cover-view>
+      <cover-view class="national" catchtap="resetMap">全国</cover-view>
+      <cover-view class="national locate" catchtap="locate">{{locating ? '定位中' : '定位'}}</cover-view>
     </map>
   </view>
   <scroll-view wx:if="{{mapMode && candidates.length}}" class="choices" scroll-y>
     <view wx:for="{{candidates}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseCandidate">{{item.name}} ›</view>
   </scroll-view>
   <block wx:else>
-  <block wx:for="{{mapMode && selected ? [{province: selected.province, items: [selected]}] : groups}}" wx:key="province" wx:for-item="group">
+  <block wx:for="{{mapMode ? (selected ? [{province: selected.province, items: [selected]}] : []) : groups}}" wx:key="province" wx:for-item="group">
     <view class="province" wx:if="{{!mapMode}}" data-name="{{group.province}}" bindtap="toggleProvince">
       <text>{{group.province}} · {{group.items.length}} 处</text><text>{{folded[group.province] ? '展开' : '收起'}}</text>
     </view>
@@ -46,8 +54,8 @@
     </view>
   </block>
   </block>
-  <view class="empty muted" wx:if="{{!results.length}}">没有找到景区
+  <view class="empty muted" wx:if="{{!results.length || (!mapMode && !groups.length)}}">没有找到景区
     <button wx:if="{{keyword}}" class="action" bindtap="clearKeyword">清空搜索</button>
-    <button wx:if="{{status !== '全部'}}" class="action" data-status="全部" bindtap="filterStatus">重置筛选</button>
+    <button wx:if="{{status !== '全部' || province || onlyArea}}" class="action" bindtap="resetFilters">重置筛选</button>
   </view>
 </view>

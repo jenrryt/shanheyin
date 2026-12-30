@@ -3,7 +3,7 @@ import { SaveVisit } from '../../domain/journal'
 import { VisitDraft } from '../../domain/visits'
 import { journal } from '../../services/journal'
 
-const blank: VisitDraft = { date: '', province: null, note: '' }
+const blank: VisitDraft = { date: '', note: '' }
 
 Page({
   data: {
@@ -35,9 +35,6 @@ Page({
   },
   chooseDate(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.change({ date: event.detail.value })
-  },
-  chooseProvince(event: WechatMiniprogram.TouchEvent) {
-    this.change({ province: event.currentTarget.dataset.province || null })
   },
   noteInput(event: WechatMiniprogram.Input) {
     this.change({ note: event.detail.value })

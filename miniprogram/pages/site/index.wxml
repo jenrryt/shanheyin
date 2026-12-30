@@ -2,13 +2,13 @@
 <view wx:elif="{{site}}">
   <image class="photo" src="/assets/{{site.art}}.jpg" mode="aspectFill" />
   <view class="body">
-    <view class="section">{{site.name}}<text class="grade">{{site.fixture ? '样例' : '5A'}}</text></view>
+    <view class="section">{{site.name}}<text class="grade">{{site.inactive ? '历史景区' : site.fixture ? '样例' : '5A'}}</text></view>
     <view class="muted">{{site.location}}</view>
     <view class="row">
       <view wx:if="{{site.count}}" class="info">去过 {{site.count}} 次<view class="muted" wx:if="{{site.latest}}">最近到访 {{site.latest}}</view></view>
 
-      <button class="action" data-id="{{site.id}}" bindtap="openVisit">去过</button>
-      <button class="action" disabled="{{site.count > 0}}" bindtap="toggleWish">{{site.wanted ? '已想去' : '想去'}}</button>
+      <button wx:if="{{!site.inactive}}" class="action" data-id="{{site.id}}" bindtap="openVisit">去过</button>
+      <button wx:if="{{!site.inactive}}" class="action" disabled="{{site.count > 0}}" bindtap="toggleWish">{{site.wanted ? '已想去' : '想去'}}</button>
     </view>
     <view wx:if="{{site.count}}" class="panel">
       <view class="row" bindtap="manage">管理到访记录 ›</view>

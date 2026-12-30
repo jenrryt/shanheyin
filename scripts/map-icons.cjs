@@ -38,7 +38,7 @@ async function writeIcons() {
         ctx.fill(shape)
         circle(14,13,4.5,'white')
         save('pin-'+name)
-        if (name === 'wanted') continue
+        if (name !== 'default') continue
         for (let count=2; count<=limit; count++) {
           start(40,40)
           circle(20,20,20,color+'40')

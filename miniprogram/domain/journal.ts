@@ -131,15 +131,14 @@ export function createJournal(storage: StorageAdapter, now = () => new Date()): 
       const { requestId, siteId, id } = input
       if (!requestId || typeof requestId !== 'string' || requestId.length > 128) throw Error('请求标识无效')
       const previous = s.receipts?.find(r => r.requestId === requestId)
-      const site = catalog.get(siteId)
       const month = localMonth(now())
-      const fields = validateDraft(site, input, month)
+      const fields = validateDraft(input, month)
       if (previous) {
         const saved = s.visits.find(v => v.id === previous.id)
         if (previous.siteId !== siteId || (id ?? previous.id) !== previous.id ||
           (id === undefined ? previous.version !== 1 : previous.version !== (input.version ?? 0) + 1) ||
           !saved || saved.version !== previous.version || saved.note !== fields.note ||
-          saved.date !== fields.date || saved.province !== fields.province) throw Error('请求已处理，记录已变化，请重新打开')
+          saved.date !== fields.date) throw Error('请求已处理，记录已变化，请重新打开')
         // 已确认的重试只返回原 ID，不写入新快照。
         replay()
         return previous.id
@@ -153,7 +152,7 @@ export function createJournal(storage: StorageAdapter, now = () => new Date()): 
       } else {
         const old = s.visits.find(v => v.id === id)
         if (!old || old.siteId !== siteId || (old.version ?? 1) !== input.version) throw Error('记录已变化，请重新打开')
-        saved = { ...old, ...fields, province: site ? fields.province : old.province ?? null, version: (old.version ?? 1) + 1 }
+        saved = { ...old, ...fields, version: (old.version ?? 1) + 1 }
         s.visits = s.visits.map(v => v.id === id ? saved : v)
       }
       s.receipts = [...(s.receipts ?? []), { requestId, siteId, id: saved.id, version: saved.version! }]
@@ -171,7 +170,7 @@ export function createJournal(storage: StorageAdapter, now = () => new Date()): 
           return
         }
         const site = catalog.get(siteId)
-        if (!site || s.visits.some(v => v.siteId === siteId)) throw Error('无法收藏此景区')
+        if (!site || site.inactive || s.visits.some(v => v.siteId === siteId)) throw Error('无法收藏此景区')
         if (!s.wishes.some(w => w.siteId === siteId)) {
           s.wishes = [{ siteId, name: site.name, wantedAt: now().getTime() }, ...s.wishes]
         }

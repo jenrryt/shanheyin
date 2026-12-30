@@ -8,7 +8,8 @@ export interface Site {
   longitude: number
   label: string
   aliases?: string[]
-  otherProvinces?: string[]
+  otherRegions?: {province: string, city: string}[]
+  inactive?: boolean
   fixture?: boolean
 }
 
@@ -28,40 +29,70 @@ export const sites: Site[] = [
   { id: 'wudalianchi', name: '五大连池风景区', province: '黑龙江', city: '黑河', art: 'lake', latitude: 48.72, longitude: 126.17, label: '五大连池' },
   { id: 'nanshan', name: '南山文化旅游区', province: '海南', city: '三亚', art: 'lake', latitude: 18.3, longitude: 109.21, label: '南山' },
   // PRD §08。坐标仅供联调，不代表真实景区。联合景区只分配一个 ID。
-  { id: 'x', name: '联合景区 X', province: 'A省', otherProvinces: ['B省'], city: '跨省样例', aliases: ['甲', '乙'], fixture: true, art: 'valley', latitude: 33.7, longitude: 109.3, label: '样例 X' },
-  { id: 'y', name: '单省景区 Y', province: 'A省', city: '单省样例', fixture: true, art: 'river', latitude: 34.5, longitude: 108.2, label: '样例 Y' }
+  { id: 'x', name: '联合景区 X', province: 'A省', otherRegions: [{province:'B省',city:'跨省样例'}], city: '跨省样例', aliases: ['甲', '乙'], fixture: true, art: 'valley', latitude: 33.7, longitude: 109.3, label: '样例 X' },
+  { id: 'y', name: '单省景区 Y', province: 'A省', city: '单省样例', fixture: true, art: 'river', latitude: 34.5, longitude: 108.2, label: '样例 Y' },
+  { id:'hukou', name:'黄河壶口瀑布旅游区', province:'山西', city:'临汾', otherRegions:[{province:'陕西',city:'延安'}],
+    aliases:['壶口','黄河壶口瀑布'], art:'river', latitude:36.147, longitude:110.447, label:'壶口瀑布' }
 ]
 
 export const catalog = {
-  version: 'm1.1-demo',
+  version: 'm1.2-demo',
   get(id: string) { return sites.find(site => site.id === id) }
 }
 
+export function regionsOf(site: Site) {
+  return [{province:site.province,city:site.city}, ...(site.otherRegions ?? [])]
+}
+
 export function provincesOf(site: Site) {
-  return [site.province, ...(site.otherProvinces ?? [])]
+  return Array.from(new Set(regionsOf(site).map(r=>r.province)))
 }
 
 export function siteLocation(site: Site) {
-  return provincesOf(site).join(' / ') + ' · ' + site.city
+  return provincesOf(site).join(' / ') + (site.otherRegions?.length ? '' : ' · ' + site.city)
+    + (site.inactive ? ' · 历史景区' : '')
 }
 
 export type Status = '全部' | '想去' | '去过' | '未去'
 export const statuses: Status[] = ['全部', '去过', '想去', '未去']
+export interface Area { province?: string; city?: string }
 
-export function filterSites(keyword: string, visited: string[], wanted: string[] = [], status: Status = '全部') {
-  const key = keyword.trim().toLowerCase().replace(/\s/g, '')
-  const matches = (value: string) => value.toLowerCase().replace(/\s/g, '').includes(key)
-  return sites.filter(s => [s.name, s.label, s.city, ...provincesOf(s), ...(s.aliases ?? [])].some(matches))
-    .map(s => ({ ...s, location: siteLocation(s), group: provincesOf(s).find(matches) || s.province,
-      visited: visited.includes(s.id), wanted: wanted.includes(s.id) }))
-    .filter(s => status === '全部' || status === (s.visited ? '去过' : s.wanted ? '想去' : '未去'))
+export function areaOptions(province = '') {
+  const rows = sites.filter(s=>!s.inactive).flatMap(regionsOf)
+  return {
+    provinces: ['',...new Set(rows.map(r=>r.province))],
+    cities: ['',...new Set(rows.filter(r=>r.province===province).map(r=>r.city))]
+  }
 }
 
-export function byProvince(results: ReturnType<typeof filterSites>) {
-  const groups = new Map<string, typeof results>()
-  for (const site of results) {
-    if (!groups.has(site.group)) groups.set(site.group, [])
-    groups.get(site.group)!.push(site)
+const normalize = (text:string) => text.toLowerCase().replace(/\s/g,'')
+export function filterSites(keyword: string, visited: string[], wanted: string[] = [], status: Status = '全部', area: Area = {}) {
+  const key = normalize(keyword)
+  const rank = (value:string) => {
+    const v = normalize(value)
+    return v === key ? 0 : v.startsWith(key) ? 1 : v.includes(key) ? 2 : 3
+  }
+  const results = sites.flatMap(s => {
+    if (s.inactive) return []
+    const seen = visited.includes(s.id), wish = !seen && wanted.includes(s.id)
+    if (status !== '全部' && status !== (seen ? '去过' : wish ? '想去' : '未去')) return []
+    const regions = regionsOf(s).filter(r => (!area.province || r.province===area.province) && (!area.city || r.city===area.city))
+    if (!regions.length) return []
+    const score = Math.min(...[s.name,s.label,...(s.aliases ?? [])].map(rank))
+    const matches = regions.filter(r=>score<3 || rank(r.province)<3 || rank(r.city)<3)
+    if (!matches.length) return []
+    const groups = Array.from(new Set(matches.map(r=>r.province)))
+    return [{...s, location:siteLocation(s), groups, score, visited:seen, wanted:wish}]
+  })
+  return key ? results.sort((a,b)=>a.score-b.score || a.id.localeCompare(b.id)) : results
+}
+
+// 地图使用唯一候选集。仅列表按关联省展开，不能以行数计算全国总数。
+export function byProvince<T extends {groups:string[]}>(results:T[]) {
+  const groups = new Map<string,T[]>()
+  for (const site of results) for (const province of site.groups) {
+    if (!groups.has(province)) groups.set(province, [])
+    groups.get(province)!.push(site)
   }
   return Array.from(groups, ([province, items]) => ({ province, items }))
 }

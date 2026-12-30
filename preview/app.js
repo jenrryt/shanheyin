@@ -1,11 +1,11 @@
-import { statuses, filterSites, byProvince, siteLocation } from '../miniprogram/domain/catalog'
+import { areaOptions, statuses, filterSites, byProvince, siteLocation } from '../miniprogram/domain/catalog'
 import { formState, initEditor, saveCommand } from '../miniprogram/app-core/editor'
 import { activeId, session, attachment, temporary, root } from './demo'
 import { profileUI, element as node, button } from './profile'
 import { personalView, siteView } from '../miniprogram/app-core/personal'
-import { deletionImpact, localMonth, summarize, sampleVisits, timeline } from '../miniprogram/domain/visits'
+import { deletionImpact, localMonth, footprintView, sampleVisits } from '../miniprogram/domain/visits'
 
-import { showMap } from './map'
+import { china, showMap } from './map'
 
 const $ = selector => document.querySelector(selector)
 const image = name => 'data:image/jpeg;base64,' + SCENERY[name]
@@ -28,7 +28,22 @@ const headings = {
 let page, visits = [], timer
 let owner = activeId(), journal = owner ? session(owner) : null
 let showingWishes = false, needsReload = false
-const mapState = {}
+const mapState = {notify}
+let area = {}, onlyArea = false, footprint = {}
+function filterChanged() {
+  selectedId = undefined
+  if (!onlyArea) mapState.view = mapState.contains = null
+  mapState.listOffset=0
+  draw()
+}
+function picker(label, options, selected, apply) {
+  const field = node('select','picker')
+  field.setAttribute('aria-label',label)
+  for (const option of options) field.add(new Option(option||label,option))
+  field.value=selected||''
+  field.onchange=()=>apply(field.value)
+  return field
+}
 const folded = new Set()
 const profile = profileUI({
   get id() { return owner },
@@ -51,7 +66,10 @@ async function changeUser() {
   month.replaceChildren()
   confirm.onclick = null
   selectedId = undefined
-  mapState.view = null
+  mapState.view = mapState.contains = null
+  footprint={}
+  area={}
+  onlyArea=false
   visits = []
   wishes = []
   status = '全部'
@@ -119,7 +137,7 @@ function showSite(id) {
   photo.alt = ''
   const body = node('div','site-body')
   const title = node('h2','',site.name)
-  title.append(node('span','grade',site.fixture ? '样例' : '5A'))
+  title.append(node('span','grade',site.inactive ? '历史景区' : site.fixture ? '样例' : '5A'))
   body.append(title,node('small','',siteLocation(site)))
   const actions = node('div','actions')
   if (site.count) {
@@ -144,7 +162,7 @@ function showSite(id) {
   record.onclick = () => openDialog(site)
   const error = node('p','failure','保存失败，请检查本机存储后重试')
   error.hidden = true
-  actions.append(record,wishAction(site))
+  if (!site.inactive) actions.append(record,wishAction(site))
   body.append(actions,error)
   detail.replaceChildren(photo,close,body)
   if (!detail.open) detail.showModal()
@@ -175,7 +193,8 @@ function item(site) {
 }
 function explore() {
   const view = personalView({ visits, wishes })
-  const results = filterSites(query.value, view.visited, view.wanted, status)
+  const candidates = filterSites(query.value, view.visited, view.wanted, status,area)
+  const results = onlyArea && mode==='list' && mapState.contains ? candidates.filter(mapState.contains) : candidates
   const modes = $('.modes')
   modes.replaceChildren()
   for (const [value, label] of [['list','列表'],['map','地图']]) {
@@ -195,17 +214,38 @@ function explore() {
   for (const value of statuses) {
     const option = node('button','',value)
     option.setAttribute('aria-pressed', String(value === status))
-    const apply = () => { status = value; mapState.view = null; draw() }
+    const apply = () => { status = value; filterChanged() }
     option.onclick = () => value !== '全部' && !owner ? profile.signIn(apply) : apply()
     filters.append(option)
   }
   content.append(filters)
+  const areas=node('div','areas')
+  const {provinces,cities}=areaOptions(area.province)
+  areas.append(picker('全部省份',provinces,area.province,province=>{
+    area={province}
+    folded.delete(province)
+    filterChanged()
+  }))
+  if (area.province) areas.append(picker('全部城市',cities,area.city,city=>{
+    area.city=city
+    folded.delete(area.province)
+    filterChanged()
+  }))
+  const scope=button('仅看本区域',()=>{onlyArea=!onlyArea; draw()},'scope')
+  scope.setAttribute('aria-pressed',String(onlyArea))
+  areas.append(scope)
+  content.append(areas)
   if (mode === 'map' && results.length) {
-    disposeMap = showMap(content, results, selectedId, site => {
-      selectedId = site.id
-      return item(site)
-    }, mapState)
-    return
+    try {
+      disposeMap = showMap(content, results, selectedId, site => {
+        selectedId = site?.id
+        return site && item(site)
+      }, mapState)
+      return
+    } catch {
+      content.querySelector('.map')?.remove()
+      content.append(button('地图暂不可用，点此重试',draw,'flat'))
+    }
   }
   const grid = node('div','provinces')
   for (const {province, items} of byProvince(results)) {
@@ -223,12 +263,12 @@ function explore() {
   }
   if (!results.length) {
     const clear = node('button', '', '清空搜索')
-    clear.onclick = () => { query.value = ''; draw(); query.focus() }
+    clear.onclick = () => { query.value = ''; filterChanged(); query.focus() }
     const empty = node('div', 'empty', '没有符合条件的景区')
     const reset = node('button','','重置筛选')
-    reset.onclick = () => { status = '全部'; draw() }
+    reset.onclick = () => { status = '全部'; area={}; onlyArea=false; filterChanged() }
     if (query.value) empty.append(clear)
-    if (status !== '全部') empty.append(reset)
+    if (status !== '全部' || onlyArea || area.province) empty.append(reset)
     content.append(empty)
   }
   content.append(grid)
@@ -241,7 +281,10 @@ function footprints() {
     return
   }
   const records = sample ? sampleVisits : visits
-  const stats = summarize(records)
+  const view=footprintView(records,footprint.year,footprint.province,footprint.siteId)
+  const {stats,provinces,province,siteId,entries}=view
+  const change=(year,province='',siteId='')=>{footprint={year,province,siteId}; draw()}
+  const choose=p=>change(view.year,p)
   const summary = node('div', 'stats')
   for (const [label, count] of [['到访景区',stats.siteCount],['到访次数',stats.visitCount],['点亮省份',stats.provinceCount]]) {
     const metric = node('div', '', label)
@@ -249,13 +292,48 @@ function footprints() {
     summary.append(metric)
   }
   content.append(summary)
-  const heading = section(sample ? '足迹示例' : '到访记录')
-  const toggle = node('button', 'sample', sample ? '返回我的足迹' : '查看示例')
-  toggle.onclick = () => { sample = !sample; draw() }
-  heading.append(toggle)
-  if (sample) content.append(node('small', 'notice', '示例数据，不计入你的足迹'))
+  const mapHeading=section('足迹地图')
+  mapHeading.append(picker('足迹年份',view.years,view.year||'全部年份',v=>change(v==='全部年份'?'':v)))
+  const atlas=node('div','atlas')
+  const sketch=node('div','sketch')
+  try {
+    sketch.innerHTML=china(provinces)
+    for (const path of sketch.querySelectorAll('path')) {
+      const name = provinces.find(p=>path.dataset.region.startsWith(p))
+      if (!name) continue
+      path.dataset.lit=name
+      path.onclick=()=>choose(name)
+      path.classList.toggle('focused',province===name)
+    }
+  } catch {sketch.textContent='地图暂不可用，可从下方选择省份'}
+  atlas.append(sketch,node('small','legend','青绿色 · 到访景区所属地区　｜　天地图示意'))
+  const tags=node('div','chips')
+  if (provinces.length) for (const name of ['',...provinces]) {
+    const tag=button(name||'全国',()=>choose(name))
+    tag.setAttribute('aria-pressed',String(name===province))
+    tags.append(tag)
+  }
+  atlas.append(tags)
+  content.append(atlas)
+  const heading=section(view.placeName || province || (sample?'足迹示例':'到访记录'))
+  if (province) heading.append(button(siteId?'返回'+province:'返回全国',()=>choose(siteId?province:''),'sample'))
+  else heading.append(button(sample?'返回我的足迹':'查看示例',()=>{sample=!sample;change('')},'sample'))
+  if (sample) content.append(node('small','notice','示例数据，不计入你的足迹'))
+  if (province && !siteId) {
+    const places=node('div','places')
+    for (const place of view.places) {
+      const row=button('',()=>change(view.year,province,place.id),'place')
+      const photo=node('img')
+      photo.src=image(place.art)
+      photo.alt=''
+      row.append(photo,node('span','',place.name),node('small','',place.count+' 次 ›'))
+      places.append(row)
+    }
+    content.append(places)
+    return
+  }
   const list = node('div', 'timeline')
-  for (const visit of timeline(records)) {
+  for (const visit of entries) {
     if (visit.showYear) list.append(node('h3', 'year', visit.yearLabel))
     const row = node('article','entry')
     const photo = node('img','art')
@@ -263,6 +341,7 @@ function footprints() {
     photo.src = image(visit.art)
     const info = node('div','info')
     info.append(node('h3','',visit.name),node('div','location',visit.location))
+    if (visit.repeated) info.append(node('small','repeat','多次到访'))
     row.append(node('time','',visit.monthLabel),photo,info)
     if (!sample) {
       if (visit.note) info.append(node('p','memo',visit.note))
@@ -274,7 +353,11 @@ function footprints() {
     }
     list.append(row)
   }
-  if (!records.length) {
+  if (!entries.length && view.year) {
+    const empty=node('div','empty',view.year+' 年暂无到访记录')
+    empty.append(button('全部年份',()=>change('')))
+    list.append(empty)
+  } else if (!entries.length) {
     list.innerHTML = '<div class="empty">还没有足迹，从去过的第一处景区开始吧<a href="#explore">去记到访</a></div>'
   }
   content.append(list)
@@ -315,6 +398,7 @@ function wishList() {
   }
 }
 function draw() {
+  document.body.classList.toggle('foot-mode',page==='footprints')
   document.body.classList.toggle('map-mode', page === 'explore' && mode === 'map')
   $('.hero').hidden = page === 'explore' && mode === 'map'
   disposeMap?.()
@@ -351,6 +435,7 @@ async function refresh() {
 }
 function navigate() {
   const hash = location.hash.slice(1)
+  if (sample) footprint = {}
   sample = showingWishes = false
   profile.hide()
   page = Object.hasOwn(headings, hash) ? hash : 'explore'
@@ -371,10 +456,9 @@ function navigate() {
   refresh()
 }
 const note = $('#note')
-const province = $('#region select')
 let dirty = false
 function setupForm(editor) {
-  const { draft, choices } = editor
+  const { draft } = editor
   const current = localMonth(new Date())
   const thisYear = Number(current.slice(0,4))
   year.replaceChildren(new Option('选择年份',''))
@@ -388,13 +472,9 @@ function setupForm(editor) {
     month.value = Number(selected) <= max ? selected : ''
   }
   months(draft.date.slice(5))
-  $('#region').hidden = choices.length <= 1
-  province.replaceChildren(new Option('暂不确定',''), ...choices.map(p=>new Option(p,p)))
-  province.value = draft.province || ''
   note.value = draft.note
   const read = () => ({
     date: year.value + (month.value ? '-' + month.value : ''),
-    province: choices.length > 1 ? province.value || null : draft.province,
     note: note.value
   })
   function update() {
@@ -405,7 +485,7 @@ function setupForm(editor) {
     $('#remaining').classList.toggle('failure',Boolean(state.excess))
   }
   year.onchange = () => { months(month.value); update() }
-  month.onchange = province.onchange = note.oninput = update
+  month.onchange = note.oninput = update
   update()
   return { read, update }
 }
@@ -488,11 +568,10 @@ window.addEventListener('beforeunload',event=>{
   if (dialog.open && dirty) { event.preventDefault(); event.returnValue = '' }
 })
 query.oninput = () => {
-  mapState.view = null
   if (query.value.trim()) {
-    for (const site of filterSites(query.value,[])) folded.delete(site.group)
+    for (const group of byProvince(filterSites(query.value,[]))) folded.delete(group.province)
   }
-  draw()
+  filterChanged()
 }
 window.addEventListener('hashchange', navigate)
 window.addEventListener('storage', event => {

@@ -14,7 +14,7 @@ export function mapMarkers(results: ReturnType<typeof filterSites>, selectedId: 
       members[id] = ids
       return {
         id, latitude: group.latitude, longitude: group.longitude,
-        iconPath: '/assets/map/cluster-' + (active ? 'seen' : 'default') + '-' + ids.length + '.png',
+        iconPath: '/assets/map/cluster-default-' + ids.length + '.png',
         width: 40, height: 40, anchor: { x: 0.5, y: 0.5 }
       }
     }

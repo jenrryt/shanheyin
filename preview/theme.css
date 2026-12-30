@@ -314,8 +314,6 @@ output { pointer-events:none; z-index:4; text-align:center; width:max-content; m
 #visit { width:min(430px,93%); max-height:90dvh; padding:24px }
 #visit label { display:block; font-size:14px; margin-bottom:8px }
 #visit select { min-width:0 }
-#region select { display:block; width:100%; margin:6px 0 }
-#region small { display:block; margin-bottom:16px; font-size:13px }
 #remaining { float:right; font-size:13px; margin:0 }
 #note { width:100%; resize:vertical; border-radius:12px; height:110px; border:1px solid #c5d9cd; font:inherit; padding:12px; color:var(--ink); outline-color:var(--green) }
 #hint { display:block; margin-top:5px; font-size:13px }
@@ -364,3 +362,50 @@ output { pointer-events:none; z-index:4; text-align:center; width:max-content; m
 .selection:has(>button) { max-height:108px; overflow:auto }
 .world svg path { vector-effect:non-scaling-stroke; stroke-width:.8px }
 .world svg path[fill=none] { stroke-width:1.2px }
+.areas,.chips { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.areas { margin:0 0 12px; flex:none }
+.areas button,.picker,.chips button,.viewport .locate { color:var(--green); border:none; background:#eaf0e7; font-family:inherit;line-height:1.45; font-size:14px; padding:7px 12px; border-radius:20px }
+.areas .scope { margin-left:auto; background:transparent; color:#5b7369 }
+.areas .scope[aria-pressed=true],.chips [aria-pressed=true] { background:var(--green);color:white }
+.areas .scope[aria-pressed=true]::before { content:'✓ ' }
+.viewport .locate { position:absolute;right:12px;top:12px;z-index:2;background:#fffefa;box-shadow:0 2px 8px #132a2220;border-radius:9px }
+.atlas,.places { border:1px solid var(--line); background:#fffefa; border-radius:18px; padding:14px }
+.sketch svg { display:block; width:100%; height:clamp(250px,32vw,380px); stroke:none; fill:unset }
+.sketch path { vector-effect:non-scaling-stroke; stroke-width:.9px }
+.sketch path[data-lit] { cursor:pointer }
+.sketch path.focused,.sketch path[data-lit]:hover { stroke:#12493e; stroke-width:1.6px }
+.legend { display:block; text-align:center; margin-top:5px; font-size:12px }
+.chips:not(:empty) { margin-top:12px }
+.place { width:100%;display:flex;align-items:center;text-align:left;gap:12px;padding:12px 0;background:transparent;color:var(--ink);border-radius:0 }
+.place+ .place { border-top:1px solid var(--line) }
+.place img { width:52px;height:52px;object-fit:cover;border-radius:10px }
+.place span { flex:1 }
+.repeat { color:#ad5632; font-size:12px }
+@media(max-width:650px) {
+  .areas { margin-bottom:8px;gap:4px }
+  .areas button,.areas .picker { font-size:13px; padding:5px 7px; max-width:32% }
+  .atlas { padding:10px }
+  .chips button { font-size:13px;padding:6px 10px }
+  .chips { gap:6px }
+  .map-mode .filters { margin-bottom:4px }
+}
+@media(max-height:620px) and (max-width:650px) {
+  .map-mode header { height:40px; padding-block:3px }
+  .map-mode #tools { margin-block:5px }
+  .map-mode .filters button { padding-block:4px }
+  .map-mode .areas { margin-bottom:4px }
+  .map-mode .areas .picker { padding-block:3px }
+  .map-mode .selection .card { padding:7px 9px }
+  .map-mode .selection .card-main h3 { font-size:14px }
+  .map-mode .selection .card-actions button { padding-block:7px }
+}
+.section .picker { flex:none; min-width:110px; }
+.areas .picker { flex:none; width:auto; }
+@media(max-width:740px) {
+  .foot-mode .hero .wrap { height:22vw; padding:3vw 0 0 }
+  .foot-mode .hero::before { background-size:64% auto; background-position:right center; mask-image:linear-gradient(90deg,transparent 36%,black 65%) }
+  .foot-mode h1 { font-size:6.1vw }
+  .foot-mode .hero p { margin-top:2px; letter-spacing:.5px }
+  .foot-mode .section { margin:14px 0 9px }
+}
+.viewport .out-of-view { position:absolute; bottom:32px; left:50%; transform:translateX(-50%); white-space:nowrap; color:var(--green); font-size:13px; background:#fffef9; border-radius:18px; padding:8px 13px }

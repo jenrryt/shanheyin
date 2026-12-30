@@ -37,7 +37,7 @@ test('M1.1 西湖从空数据到重启、修改同月顺序、逐次删除',asyn
   const updated=await j.get(1)
   assert.equal(updated.note,'苏堤春晓')
   assert.equal(updated.createdAt,old.createdAt)
-  assert.equal(updated.province,'浙江')
+  assert.equal(updated.province,undefined)
   assert.deepEqual(await metrics(j),[1,2,1])
   await j.remove(1)
   assert.deepEqual(await metrics(j),[1,1,1])
@@ -46,7 +46,7 @@ test('M1.1 西湖从空数据到重启、修改同月顺序、逐次删除',asyn
   assert.equal((await j.pull()).wishes.length,0)
 })
 
-test('X/Y 联合景区的别名、省份、单条去重和实访地区规则', async()=>{
+test('X/Y 联合景区的别名、省份、单条去重和全部所属省份点亮', async()=>{
   const ids = key=>filterSites(key,[]).map(s=>s.id)
   for (const key of ['甲','乙','B 省']) assert.deepEqual(ids(key),['x'])
   assert.deepEqual(ids('A省'),['x','y'])
@@ -55,12 +55,12 @@ test('X/Y 联合景区的别名、省份、单条去重和实访地区规则', a
   const j=device().restart()
   await j.setWanted('x',true)
   await j.execute(query('x','1'))
-  assert.deepEqual(await metrics(j),[1,1,0])
+  assert.deepEqual(await metrics(j),[1,1,2])
   await j.execute({...query('x','2','2025-01','A省'),id:1,version:1})
-  assert.deepEqual(await metrics(j),[1,1,1])
+  assert.deepEqual(await metrics(j),[1,1,2])
   await j.execute(query('x','3','2024-01','B省'))
   assert.deepEqual(await metrics(j),[1,2,2])
-  assert.match(deletionImpact(await j.list(),1),/A省将不再点亮/)
+  assert.doesNotMatch(deletionImpact(await j.list(),1),/不再点亮/)
   await j.execute(query('y','4'))
   assert.doesNotMatch(deletionImpact(await j.list(),1),/不再点亮/)
   await j.remove(1)
@@ -71,10 +71,10 @@ test('X/Y 联合景区的别名、省份、单条去重和实访地区规则', a
   assert.deepEqual(await metrics(j),[0,0,0])
 })
 
-test('拒绝非法地区、日期、超长文字、换景区编辑、陈旧修改和删除',async()=>{
+test('拒绝非法日期、超长文字、换景区编辑、陈旧修改和删除',async()=>{
   const j=device().restart()
   const task=query('x','new')
-  for(const invalid of [{province:'浙江'},{date:'2026-04'},{date:'2026'},{note:'🌲'.repeat(501)}]){
+  for(const invalid of [{date:'2026-04'},{date:'2026'},{note:'🌲'.repeat(501)}]){
     await assert.rejects(j.execute({...task,...invalid}))
   }
   await j.execute({...task,note:'🌲'.repeat(500)})

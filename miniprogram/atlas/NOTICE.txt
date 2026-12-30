@@ -1,0 +1,4 @@
+仅限交互评审的离线地图示意。省级轮廓及境界线来自天地图行政区域可视化服务，
+经 @lzxue/l7-tianditu-data 0.2.0 的 provinces.json 获取，原始参考系 CGCS2000。
+https://cloudcenter.tianditu.gov.cn/administrativeDivision/
+经过简化和 Albers 投影，非导航或正式海报底图。上线前单独核验使用条件及地图审核要求。

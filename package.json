@@ -1,6 +1,6 @@
 {
   "name": "shanheyin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=20"
@@ -12,7 +12,7 @@
     "preview": "node preview/build.cjs --serve",
     "build:preview": "node preview/build.cjs",
     "test:native": "npm run build && node tests/native-render.cjs",
-    "test:browser": "npm run build:preview && node tests/browser-m11.cjs && node preview/build.cjs --demo && node tests/preview.cjs"
+    "test:browser": "npm run build:preview && node tests/atlas-render.cjs && node tests/browser-m12.cjs && node preview/build.cjs --demo && node tests/preview.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

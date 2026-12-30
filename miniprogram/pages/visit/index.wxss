@@ -1,13 +1,11 @@
 .heading { padding:44rpx 6rpx 34rpx; }
 .heading .name { font:bold 36rpx/1.45 "Songti SC",serif; }
 .seal { color:#ab462f; border:2rpx solid; padding:0 8rpx; font: bold 27rpx/1.55 "Songti SC",serif; border-radius:8rpx; transform:rotate(6deg); }
-.period,.line,.bar,.choices { display:flex; align-items:center; justify-content:space-between; }
+.period,.line,.bar { display:flex; align-items:center; justify-content:space-between; }
 .required { margin-left:6rpx; font-size:22rpx; color:#ab462f; }
-.region { padding:26rpx 0; border-top:1rpx solid #e8e5d9; }
-.choices,.bar { gap:16rpx; }
-.choices { margin:18rpx 0; }
-.choices button,.bar button { flex:1; margin:0; }
-button.chosen,button.submit { background:#146152; color:white; }
+.bar { gap:16rpx; }
+.bar button { flex:1; margin:0; }
+button.submit { background:#146152; color:white; }
 .writing { margin-top:26rpx; padding:30rpx; }
 textarea { width:100%; margin-top:24rpx; height:265rpx; line-height:1.75; }
 .tip { margin:24rpx 8rpx; }

@@ -1,6 +1,6 @@
 import { createJournal } from '../miniprogram/domain/journal'
 import { sites } from '../miniprogram/domain/catalog'
-import { sampleVisits, actualProvince } from '../miniprogram/domain/visits'
+import { sampleVisits, visitProvinces } from '../miniprogram/domain/visits'
 import { zipSync, strToU8 } from 'fflate'
 
 // 浏览器本机版、模拟账号和已冻结的 V4 分开存储，不读微信身份或远程服务。
@@ -84,7 +84,7 @@ export function archive(owner,visits,wishes) {
     const site = sites.find(s=>s.id===v.siteId)
     const media = attachment(owner,v)
     if (media) files[media.file]=strToU8(media.svg)
-    return { id:v.id, siteId:v.siteId, name:site?.name, province:actualProvince(v),
+    return { id:v.id, siteId:v.siteId, name:site?.name, provinces:visitProvinces(v),
       date:v.date, precision:'month', note:v.note ?? media?.note ?? '', photos:media?[media.file]:[] }
   })
   files['journal.json'] = strToU8(JSON.stringify({ product:'山河拾印 · 演示数据', wishes, visits:records },null,2))

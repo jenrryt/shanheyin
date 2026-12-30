@@ -12,14 +12,6 @@
       <view>到访年月 <text class="required">必填</text></view>
       <visit-picker label="{{draft.date.length === 7 ? draft.date : draft.date ? draft.date + ' 年 · 待补月' : '选择年月'}}" value="{{draft.date}}" bindchosen="chooseDate" />
     </view>
-    <view class="region" wx:if="{{editor.choices.length > 1}}">
-      <view>实际到访省份</view>
-      <view class="choices">
-        <button class="action {{draft.province === item ? 'chosen' : ''}}" wx:for="{{editor.choices}}" wx:key="*this" data-province="{{item}}" bindtap="chooseProvince">{{item}}</button>
-        <button class="action {{!draft.province ? 'chosen' : ''}}" bindtap="chooseProvince">暂不确定</button>
-      </view>
-      <view class="muted">每次只点亮一个省份，暂不确定时可以稍后补选。</view>
-    </view>
   </view>
   <view class="panel writing">
     <view class="line">随手记 <text class="muted {{excess ? 'error' : ''}}">{{excess ? '超出 ' + excess + ' 字' : '还可写 ' + remaining + ' 字'}}</text></view>
